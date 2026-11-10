@@ -1,54 +1,47 @@
-# Remotion video
+# Video Harness
 
-<p align="center">
-  <a href="https://github.com/remotion-dev/logo">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-dark.apng">
-      <img alt="Animated Remotion Logo" src="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-light.gif">
-    </picture>
-  </a>
-</p>
+Production harness for short-form video (content reels + ads), built as code with Remotion. See `CLAUDE.md` for the hard rules this project follows.
 
-Welcome to your Remotion project!
+## Prerequisites
+
+| Tool | Status | Needed for | Install |
+|---|---|---|---|
+| Node.js / npm | ✅ installed (v22.14.0 / 10.9.2) | everything | — |
+| git | ✅ installed | version control | — |
+| ffmpeg / ffprobe | ✅ installed | audio normalization, render verification | — |
+| Python 3 | ❌ not installed (Windows Store alias stub only) | Manim, faster-whisper, Kokoro TTS | `winget install Python.Python.3.12` |
+| Blender | ❌ not installed | pre-rendering heavy 3D assets | `winget install BlenderFoundation.Blender` |
+| Manim | ❌ not installed (needs Python) | `diagram` scenes | `pip install manim` (also needs a LaTeX distro for math: `winget install MiKTeX.MiKTeX`) |
+| Rhubarb Lip Sync | ❌ not installed | mouth shapes for `character`/`dialogue` scenes | Download `Rhubarb-Lip-Sync-1.14.0-Windows.zip` from the [releases page](https://github.com/DanielSWolf/rhubarb-lip-sync/releases), unzip anywhere, add the folder to `PATH` |
+| faster-whisper | ❌ not installed (needs Python) | word-timed captions | `pip install faster-whisper` |
+| Kokoro TTS (free fallback) | ❌ not installed (needs Python) | narration/dialogue voices without an API key | `pip install -U kokoro-onnx`, then download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the [kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases) into `/assets/tts/` |
+| ElevenLabs (optional, higher quality) | optional | narration/dialogue voices | API key only — set `ELEVENLABS_API_KEY` in `.env` |
+
+Until a tool is installed, the pipeline CLI steps that depend on it (`manim`, `lipsync`, `captions`, Kokoro-based `tts`) are marked optional and will tell you what's missing instead of failing silently.
 
 ## Commands
 
-**Install Dependencies**
-
+**Install dependencies**
 ```console
 npm i --loglevel=error
 ```
 
-**Start Preview**
-
+**Start Remotion Studio (preview)**
 ```console
 npm run dev
 ```
 
-**Render video**
-
+**Render a still / video directly via Remotion CLI**
 ```console
 npx remotion render
 ```
 
-**Upgrade Remotion**
-
+**Pipeline CLI** (built in Phase 3 of this harness)
 ```console
-npx remotion upgrade
+npm run reel -- <subcommand>
 ```
 
 ## Docs
 
-Get started with Remotion by reading the [fundamentals page](https://www.remotion.dev/docs/the-fundamentals).
-
-## Help
-
-We provide help on our [Discord server](https://discord.gg/6VzzNDwUwV).
-
-## Issues
-
-Found an issue with Remotion? [File an issue here](https://github.com/remotion-dev/remotion/issues/new).
-
-## License
-
-Note that for some entities a company license is needed. [Read the terms here](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
+- Remotion fundamentals: https://www.remotion.dev/docs/the-fundamentals
+- Remotion license: free for individuals/companies up to 3 people, commercial use included. Larger clients may need a [company license](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
