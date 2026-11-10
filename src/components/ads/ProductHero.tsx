@@ -1,5 +1,11 @@
 import React from "react";
-import { AbsoluteFill, Img, interpolate, useCurrentFrame } from "remotion";
+import {
+  AbsoluteFill,
+  Img,
+  interpolate,
+  staticFile,
+  useCurrentFrame,
+} from "remotion";
 import { useBrand } from "../brand/BrandContext";
 import { ThreeDStage } from "../three/ThreeDStage";
 
@@ -46,7 +52,7 @@ export const ProductHero: React.FC<Props> = ({
     >
       {imageSrc ? (
         <Img
-          src={imageSrc}
+          src={staticFile(imageSrc)}
           style={{
             width: "80%",
             transform: `scale(${scale}) translateX(${translateX}px)`,

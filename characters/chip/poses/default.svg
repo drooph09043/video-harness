@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="800" viewBox="0 0 400 800">
+  <!-- original geometric placeholder rig for "chip" (sidekick) — deliberately abstract, not a redraw of any existing character -->
+  <polygon points="200,80 215,150 185,150" fill="#FFC65C" />
+  <circle cx="200" cy="300" r="110" fill="#FFC65C" />
+  <circle cx="200" cy="560" r="160" fill="#FFA63C" />
+</svg>

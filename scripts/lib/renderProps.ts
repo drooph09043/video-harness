@@ -13,6 +13,10 @@ import {
   projectRoot,
 } from "./paths";
 
+/** Path relative to the project root, for staticFile() — Remotion's `Img` only loads assets servable from the public dir (see remotion.config.ts), unlike `OffthreadVideo`/`Audio` which read local files directly. */
+const toPublicPath = (absPath: string): string =>
+  path.relative(projectRoot, absPath).split(path.sep).join("/");
+
 export const loadEpisode = (slug: string): Episode => {
   const parsed = episodeSchema.safeParse(readStoryboard(slug));
   if (!parsed.success) {
@@ -28,8 +32,8 @@ export const loadBrand = async (brandName: string) => {
   const dir = brandDir(brandName);
   const mod = await import(pathToFileURL(path.join(dir, "tokens.ts")).href);
   const brand = structuredClone(mod.brand ?? mod.defaultBrand);
-  brand.logo.light = path.join(dir, brand.logo.light);
-  brand.logo.dark = path.join(dir, brand.logo.dark);
+  brand.logo.light = toPublicPath(path.join(dir, brand.logo.light));
+  brand.logo.dark = toPublicPath(path.join(dir, brand.logo.dark));
   return brand;
 };
 
@@ -79,7 +83,12 @@ export const resolvedAssetPathsFor = (
     if (v.mode === "diagram") {
       out[scene.id] = path.join(projectRoot, "manim", slug, `${scene.id}.mp4`);
     } else if ("assetPath" in v && v.assetPath) {
-      out[scene.id] = path.join(projectRoot, v.assetPath);
+      // product renders via <Img> (needs a public-relative path + staticFile); 3d/broll
+      // render via <OffthreadVideo>, which reads local files directly, so absolute is fine.
+      out[scene.id] =
+        v.mode === "product"
+          ? toPublicPath(path.join(projectRoot, v.assetPath))
+          : path.join(projectRoot, v.assetPath);
     }
   }
   return out;
@@ -113,7 +122,13 @@ export const characterAssetsFor = (
     };
     const firstPose = Object.values(rig.poses ?? {})[0];
     if (!firstPose) continue;
-    out[name] = { poseSrc: path.join(characterDir(name), firstPose) };
+    const expression = rig.expressions?.neutral ?? Object.values(rig.expressions ?? {})[0];
+    out[name] = {
+      poseSrc: toPublicPath(path.join(characterDir(name), firstPose)),
+      expressionSrc: expression
+        ? toPublicPath(path.join(characterDir(name), expression))
+        : undefined,
+    };
   }
   return out;
 };

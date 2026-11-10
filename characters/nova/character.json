@@ -1,0 +1,10 @@
+{
+  "name": "nova",
+  "poses": {
+    "default": "poses/default.svg"
+  },
+  "expressions": {
+    "neutral": "expressions/neutral.svg"
+  },
+  "mouths": {}
+}

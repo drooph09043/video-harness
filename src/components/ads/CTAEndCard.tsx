@@ -4,6 +4,7 @@ import {
   Img,
   interpolate,
   spring,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
@@ -50,7 +51,7 @@ export const CTAEndCard: React.FC<Props> = ({
           gap: brand.spacing.md,
         }}
       >
-        {logoSrc ? <Img src={logoSrc} style={{ height: 80 }} /> : null}
+        {logoSrc ? <Img src={staticFile(logoSrc)} style={{ height: 80 }} /> : null}
         <div
           style={{
             fontFamily: brand.fonts.heading,
@@ -74,7 +75,7 @@ export const CTAEndCard: React.FC<Props> = ({
         ) : null}
         {qrCodeSrc ? (
           <Img
-            src={qrCodeSrc}
+            src={staticFile(qrCodeSrc)}
             style={{ height: 160, marginTop: brand.spacing.sm }}
           />
         ) : null}

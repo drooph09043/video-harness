@@ -1,0 +1,117 @@
+{
+  "slug": "demo-ad",
+  "title": "Lumen Clip launch ad",
+  "kind": "ad",
+  "brand": "lumen",
+  "format": "product-ad",
+  "aspectRatios": [
+    "9:16",
+    "1:1"
+  ],
+  "captions": true,
+  "cast": [],
+  "scenes": [
+    {
+      "id": "body-6",
+      "narration": "Lumen Clip. Clip it on, and watch your focus time count down in real light.",
+      "visual": {
+        "mode": "product",
+        "assetPath": "assets/products/lumen-clip.png",
+        "shotType": "hero"
+      },
+      "cuts": [6],
+      "durationInFrames": 60,
+      "transitionIn": "cut",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "cta-6",
+      "onScreenText": "Lumen Clip — Offer valid while supplies last.",
+      "visual": {
+        "mode": "text",
+        "background": "solid"
+      },
+      "cuts": [6],
+      "durationInFrames": 60,
+      "ctaEndCard": true,
+      "transitionIn": "fade",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "body-15a",
+      "narration": "Lumen Clip clips onto any monitor or desk edge in one motion.",
+      "visual": {
+        "mode": "product",
+        "assetPath": "assets/products/lumen-clip.png",
+        "shotType": "hero"
+      },
+      "cuts": [15],
+      "durationInFrames": 150,
+      "transitionIn": "cut",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "body-15b",
+      "narration": "The ring glows down as your focus block runs out, so you never have to glance at your phone.",
+      "visual": {
+        "mode": "product",
+        "assetPath": "assets/products/lumen-clip.png",
+        "shotType": "feature-callout"
+      },
+      "cuts": [15],
+      "durationInFrames": 150,
+      "transitionIn": "slide",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "cta-15",
+      "onScreenText": "Lumen Clip — Offer valid while supplies last. Battery life varies with brightness and use.",
+      "visual": {
+        "mode": "text",
+        "background": "solid"
+      },
+      "cuts": [15],
+      "durationInFrames": 90,
+      "ctaEndCard": true,
+      "transitionIn": "fade",
+      "transitionOut": "cut"
+    }
+  ],
+  "ad": {
+    "product": "Lumen Clip — a clip-on desk light that doubles as a visible focus timer",
+    "audience": "Remote workers and students who lose focus without a visible countdown",
+    "keyMessage": "See your focus time, don't just set a timer for it",
+    "offer": "Launch week: 20% off",
+    "ctaText": "Get Lumen Clip",
+    "url": "lumenclip.example/shop",
+    "cutLengths": [6, 15],
+    "hookVariants": [
+      {
+        "id": "hook-a",
+        "narration": "Your phone timer buries itself in a drawer. This one doesn't.",
+        "visual": { "mode": "motion", "template": "kinetic-title" },
+        "durationInFrames": 60,
+        "transitionIn": "fade",
+        "transitionOut": "cut"
+      },
+      {
+        "id": "hook-b",
+        "narration": "What if you could SEE your focus time, not just set it?",
+        "visual": { "mode": "motion", "template": "kinetic-title" },
+        "durationInFrames": 60,
+        "transitionIn": "fade",
+        "transitionOut": "cut"
+      }
+    ],
+    "disclaimers": [
+      "Offer valid while supplies last.",
+      "Battery life varies with brightness and use."
+    ],
+    "claims": [
+      {
+        "text": "Up to 10 hours per charge",
+        "proofNote": "Internal test at 50% brightness, typical use (placeholder measurement for this demo)"
+      }
+    ]
+  }
+}

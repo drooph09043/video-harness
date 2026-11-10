@@ -4,6 +4,7 @@ import type { EpisodeProps } from "../../src/Episode";
 import type { AspectRatioId } from "../../src/formats";
 import type { CutLength } from "../../src/schema";
 import { outDir, projectRoot } from "./paths";
+import { ensurePublicLinks } from "./publicLinks";
 import {
   audioPathsFor,
   characterAssetsFor,
@@ -21,6 +22,7 @@ export const buildEpisodeProps = async (
   cutLength?: CutLength,
   variant?: number,
 ): Promise<EpisodeProps> => {
+  ensurePublicLinks();
   const episode = loadEpisode(slug);
   const brand = await loadBrand(episode.brand);
   return {

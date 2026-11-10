@@ -11,3 +11,6 @@ Config.setRspack(true);
 Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
 Config.setDefaultPremountInSeconds(2);
+// public/ stays the default — it holds junctions into /characters, /assets, /brands
+// (see scripts/lib/publicLinks.ts) rather than the whole project, so Remotion's
+// "copy public dir" render step doesn't drag node_modules along with it.

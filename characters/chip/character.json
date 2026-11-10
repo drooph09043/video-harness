@@ -1,0 +1,10 @@
+{
+  "name": "chip",
+  "poses": {
+    "default": "poses/default.svg"
+  },
+  "expressions": {
+    "neutral": "expressions/neutral.svg"
+  },
+  "mouths": {}
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="800" viewBox="0 0 400 800">
+  <!-- original geometric placeholder rig for "nova" (expert) — deliberately abstract, not a redraw of any existing character -->
+  <rect x="100" y="300" width="200" height="450" rx="40" fill="#1B3A6B" />
+  <circle cx="200" cy="220" r="120" fill="#4F8CFF" />
+</svg>

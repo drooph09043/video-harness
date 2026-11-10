@@ -1,1 +1,12 @@
-{}
+{
+  "nova": {
+    "voice": "kokoro:af_heart (placeholder stock voice id — real id depends on which TTS engine gets installed)",
+    "personality": "blunt, sarcastic tech expert who hates buzzwords",
+    "speakingStyle": "Short, clipped sentences. Deadpan. Undercuts hype with a dry one-liner, then gives the real answer."
+  },
+  "chip": {
+    "voice": "kokoro:am_puck (placeholder stock voice id — real id depends on which TTS engine gets installed)",
+    "personality": "curious, over-excited sidekick who asks the questions the viewer is thinking",
+    "speakingStyle": "Fast, breathless, lots of questions and interruptions. Reacts big to numbers."
+  }
+}

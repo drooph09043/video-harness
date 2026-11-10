@@ -1,0 +1,70 @@
+{
+  "slug": "demo-3d",
+  "title": "More compute than Apollo 11",
+  "kind": "content",
+  "brand": "default",
+  "format": "3d-showcase",
+  "aspectRatios": [
+    "9:16"
+  ],
+  "captions": true,
+  "cast": [],
+  "scenes": [
+    {
+      "id": "hook",
+      "narration": "Your phone has more computing power than the computer that landed Apollo 11.",
+      "visual": {
+        "mode": "motion",
+        "template": "kinetic-title"
+      },
+      "durationInFrames": 60,
+      "transitionIn": "fade",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "scene-3d",
+      "narration": "Here's roughly what packing billions of transistors onto one chip looks like, scaled way up.",
+      "visual": {
+        "mode": "3d",
+        "source": "live",
+        "cameraPreset": "orbit",
+        "lightingPreset": "studio"
+      },
+      "durationInFrames": 360,
+      "transitionIn": "zoom",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "scene-chart",
+      "narration": "Transistor counts roughly doubled every two years for five decades straight.",
+      "visual": {
+        "mode": "chart",
+        "chartType": "bar",
+        "data": [
+          { "label": "1971", "value": 2 },
+          { "label": "1990", "value": 1200 },
+          { "label": "2010", "value": 2000000 },
+          { "label": "2024", "value": 90000000 }
+        ],
+        "annotations": [
+          "Intel 4004 (1971): ~2,300 transistors",
+          "Apple M-series (2024): ~90 billion transistors"
+        ]
+      },
+      "durationInFrames": 360,
+      "transitionIn": "slide",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "takeaway",
+      "narration": "More transistors, packed tighter, every two years. That's the whole trick.",
+      "visual": {
+        "mode": "motion",
+        "template": "title-card"
+      },
+      "durationInFrames": 120,
+      "transitionIn": "fade",
+      "transitionOut": "fade"
+    }
+  ]
+}

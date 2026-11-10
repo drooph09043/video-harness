@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="800" viewBox="0 0 400 800">
+  <!-- original excited expression overlay for "chip", aligned to poses/default.svg -->
+  <circle cx="165" cy="290" r="18" fill="#0B0F17" />
+  <circle cx="235" cy="290" r="18" fill="#0B0F17" />
+  <ellipse cx="200" cy="340" rx="22" ry="14" fill="#0B0F17" />
+</svg>

@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   Img,
   interpolate,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
@@ -10,7 +11,7 @@ import {
 export type CharacterPosition = "left" | "center" | "right";
 
 type Props = {
-  /** Resolved asset URLs for this character's layers — never redraw the rig, only swap these. */
+  /** Path relative to the project root (passed to staticFile()) — never redraw the rig, only swap these. */
   poseSrc: string;
   expressionSrc?: string;
   /** Current Rhubarb viseme shape, only present while the character is speaking. */
@@ -63,13 +64,12 @@ export const Character: React.FC<Props> = ({
           transform: `translateY(${breathe}px) rotate(${sway * 0.2}deg)`,
         }}
       >
-        <Img
-          src={poseSrc}
-          style={{ position: "absolute", bottom: 0, height: "100%" }}
-        />
+        {/* Not absolutely positioned: this is what gives the wrapper div its width. The
+            overlays below are absolute, layered on top of the box this establishes. */}
+        <Img src={staticFile(poseSrc)} style={{ display: "block", height: "100%" }} />
         {expressionSrc ? (
           <Img
-            src={expressionSrc}
+            src={staticFile(expressionSrc)}
             style={{
               position: "absolute",
               bottom: 0,
@@ -81,7 +81,7 @@ export const Character: React.FC<Props> = ({
         ) : null}
         {mouthSrc ? (
           <Img
-            src={mouthSrc}
+            src={staticFile(mouthSrc)}
             style={{ position: "absolute", bottom: 0, height: "100%" }}
           />
         ) : null}

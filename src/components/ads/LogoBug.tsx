@@ -1,5 +1,5 @@
 import React from "react";
-import { Img, useVideoConfig } from "remotion";
+import { Img, staticFile, useVideoConfig } from "remotion";
 import { getFormatByDimensions } from "../../formats";
 
 type Props = {
@@ -14,7 +14,7 @@ export const LogoBug: React.FC<Props> = ({ logoSrc, corner = "top-right" }) => {
 
   return (
     <Img
-      src={logoSrc}
+      src={staticFile(logoSrc)}
       style={{
         position: "absolute",
         right: safeArea.right,

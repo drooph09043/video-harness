@@ -31,17 +31,23 @@ function checkDuration(episode: Episode, ctx: RuleContext, errors: string[]) {
   }
 
   if (episode.kind === "ad" && episode.ad) {
-    for (const cutLength of episode.ad.cutLengths) {
+    const ad = episode.ad;
+    for (const cutLength of ad.cutLengths) {
       const cutScenes = episode.scenes.filter((s) =>
         s.cuts?.includes(cutLength),
       );
-      const cutSeconds =
+      const bodySeconds =
         cutScenes.reduce((sum, s) => sum + (s.durationInFrames ?? 0), 0) /
         ctx.fps;
-      if (Math.abs(cutSeconds - cutLength) > 0.5) {
-        errors.push(
-          `${cutLength}s cut runs ${cutSeconds.toFixed(1)}s, outside +/-0.5s of target`,
-        );
+      // `render` always prepends the selected hookVariant to every cut (see Episode.tsx's
+      // selectScenes), so the target duration is hook + body, not body alone.
+      for (const hook of ad.hookVariants) {
+        const cutSeconds = bodySeconds + (hook.durationInFrames ?? 0) / ctx.fps;
+        if (Math.abs(cutSeconds - cutLength) > 0.5) {
+          errors.push(
+            `${cutLength}s cut (hook "${hook.id}") runs ${cutSeconds.toFixed(1)}s, outside +/-0.5s of target`,
+          );
+        }
       }
     }
   }

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="800" viewBox="0 0 400 800">
+  <!-- original neutral expression overlay for "nova", aligned to poses/default.svg -->
+  <circle cx="165" cy="210" r="14" fill="#0B0F17" />
+  <circle cx="235" cy="210" r="14" fill="#0B0F17" />
+  <rect x="170" y="260" width="60" height="8" rx="4" fill="#0B0F17" />
+</svg>

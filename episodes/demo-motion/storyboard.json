@@ -1,0 +1,80 @@
+{
+  "slug": "demo-motion",
+  "title": "The ₹10-a-day compounding trick",
+  "kind": "content",
+  "brand": "default",
+  "format": "faceless-motion",
+  "aspectRatios": [
+    "9:16"
+  ],
+  "captions": true,
+  "cast": [],
+  "scenes": [
+    {
+      "id": "hook",
+      "narration": "10 rupees a day doesn't sound like much. Does it?",
+      "visual": {
+        "mode": "motion",
+        "template": "kinetic-title"
+      },
+      "durationInFrames": 60,
+      "transitionIn": "fade",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "beat-1",
+      "narration": "But compound interest doesn't care about 'much'.",
+      "visual": {
+        "mode": "motion",
+        "template": "icon-stack"
+      },
+      "durationInFrames": 180,
+      "transitionIn": "cut",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "beat-2",
+      "narration": "It cares about time. Start earlier, and you need less of it.",
+      "visual": {
+        "mode": "motion",
+        "template": "icon-stack"
+      },
+      "durationInFrames": 180,
+      "transitionIn": "cut",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "beat-3",
+      "narration": "10 rupees a day for 30 years at 10 percent becomes over 22 lakh.",
+      "visual": {
+        "mode": "motion",
+        "template": "lower-third"
+      },
+      "durationInFrames": 180,
+      "transitionIn": "slide",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "beat-4",
+      "narration": "Wait one more decade and that number almost triples.",
+      "visual": {
+        "mode": "motion",
+        "template": "icon-stack"
+      },
+      "durationInFrames": 180,
+      "transitionIn": "cut",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "takeaway",
+      "narration": "Start today. Time is the one thing you can't buy back.",
+      "visual": {
+        "mode": "motion",
+        "template": "title-card"
+      },
+      "durationInFrames": 120,
+      "transitionIn": "fade",
+      "transitionOut": "fade"
+    }
+  ]
+}
