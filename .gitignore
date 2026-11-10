@@ -5,3 +5,9 @@ dist
 
 # Ignore the output video from Git but not videos you import into src/.
 out
+
+# Generated per-episode artifacts (audio, lipsync, captions, renders)
+episodes/*/audio/
+episodes/*/lipsync/
+episodes/*/captions/
+episodes/*/out/
