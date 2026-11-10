@@ -9,9 +9,9 @@ Production harness for short-form video (content reels + ads), built as code wit
 | Node.js / npm | ✅ installed (v22.14.0 / 10.9.2) | everything | — |
 | git | ✅ installed | version control | — |
 | ffmpeg / ffprobe | ✅ installed | audio normalization, render verification | — |
-| Python 3 | ❌ not installed (Windows Store alias stub only) | Manim, faster-whisper, Kokoro TTS | `winget install Python.Python.3.12` |
+| Python 3 | ✅ installed (3.13.1) | Manim, faster-whisper, Kokoro TTS | — |
 | Blender | ❌ not installed | pre-rendering heavy 3D assets | `winget install BlenderFoundation.Blender` |
-| Manim | ❌ not installed (needs Python) | `diagram` scenes | `pip install manim` (also needs a LaTeX distro for math: `winget install MiKTeX.MiKTeX`) |
+| Manim | ❌ not usable (a stray/broken `manim` package is on this machine — `import manim` succeeds but `from manim import Scene` fails) | `diagram` scenes | `pip install --force-reinstall manim` (also needs a LaTeX distro for math: `winget install MiKTeX.MiKTeX`) |
 | Rhubarb Lip Sync | ❌ not installed | mouth shapes for `character`/`dialogue` scenes | Download `Rhubarb-Lip-Sync-1.14.0-Windows.zip` from the [releases page](https://github.com/DanielSWolf/rhubarb-lip-sync/releases), unzip anywhere, add the folder to `PATH` |
 | faster-whisper | ❌ not installed (needs Python) | word-timed captions | `pip install faster-whisper` |
 | Kokoro TTS (free fallback) | ❌ not installed (needs Python) | narration/dialogue voices without an API key | `pip install -U kokoro-onnx`, then download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the [kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases) into `/assets/tts/` |

@@ -55,3 +55,7 @@ export const defaultBrand: BrandTokens = {
     dark: "logo-dark.svg",
   },
 };
+
+// Pipeline CLI convention: every brand's tokens.ts exports `brand` under this name,
+// so `brand new <name>` scaffolds match and the CLI can load any brand the same way.
+export const brand = defaultBrand;

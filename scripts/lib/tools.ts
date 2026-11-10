@@ -1,0 +1,50 @@
+import { pythonCheck, toolExists } from "./exec";
+
+export type ToolCheck = { ok: boolean; message: string };
+
+export const checkFfmpeg = (): ToolCheck =>
+  toolExists("ffmpeg") && toolExists("ffprobe")
+    ? { ok: true, message: "ffmpeg/ffprobe available" }
+    : {
+        ok: false,
+        message: "ffmpeg/ffprobe missing — see README.md install steps",
+      };
+
+export const checkRhubarb = (): ToolCheck =>
+  toolExists("rhubarb")
+    ? { ok: true, message: "Rhubarb available" }
+    : { ok: false, message: "Rhubarb Lip Sync not installed — see README.md" };
+
+export const checkCaptionsTool = (): ToolCheck => {
+  if (pythonCheck("from faster_whisper import WhisperModel")) {
+    return { ok: true, message: "faster-whisper available" };
+  }
+  if (toolExists("whisper"))
+    return { ok: true, message: "whisper CLI available" };
+  return {
+    ok: false,
+    message: "faster-whisper/whisper not installed — see README.md",
+  };
+};
+
+export const checkManim = (): ToolCheck =>
+  pythonCheck("from manim import Scene")
+    ? { ok: true, message: "Manim available" }
+    : { ok: false, message: "Manim not installed — see README.md" };
+
+export type TtsEngine = "elevenlabs" | "kokoro" | "none";
+
+export const checkTts = (): ToolCheck & { engine: TtsEngine } => {
+  if (process.env.ELEVENLABS_API_KEY) {
+    return { ok: true, message: "ElevenLabs key found", engine: "elevenlabs" };
+  }
+  if (pythonCheck("from kokoro_onnx import Kokoro")) {
+    return { ok: true, message: "Kokoro available", engine: "kokoro" };
+  }
+  return {
+    ok: false,
+    message:
+      "No TTS engine — set ELEVENLABS_API_KEY or install Kokoro, see README.md",
+    engine: "none",
+  };
+};
