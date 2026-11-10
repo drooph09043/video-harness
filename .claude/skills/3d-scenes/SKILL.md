@@ -5,7 +5,7 @@ description: Use when building a 3d-mode scene — Remotion three.js setup, came
 
 # 3D scenes
 
-Drives the `3d` visual mode (`src/components/three/ThreeDStage.tsx`, built on `@remotion/three` + `@react-three/fiber`).
+Drives the `3d` visual mode (`src/components/three/ThreeDStage.tsx`, built on `@remotion/three` + `@react-three/fiber`). For the Remotion/three.js API side of a **live** scene, follow the remotion-best-practices plugin skill; this skill covers our own preset meanings and the live-vs-prerendered call. For actually building a **prerendered** asset, see the `3d-blender` skill — that's the Blender MCP, not Remotion.
 
 ## Presets
 
@@ -17,7 +17,7 @@ Drives the `3d` visual mode (`src/components/three/ThreeDStage.tsx`, built on `@
 `source: "live" | "prerendered"`. CLAUDE.md: keep live previews cheap, pre-render heavy 3D in Blender.
 
 - **Live** — simple primitives, low poly counts, or anything still being iterated on. Cheap enough to re-render on every `still`/`render` pass.
-- **Prerendered** — any GLB model with real geometry/materials, particle effects, or anything that would make Remotion's live render slow. Export from Blender as an MP4 (or image sequence) into `/assets/3d/`, set `assetPath` to it, and `source: "prerendered"` — `SceneVisual` then plays it via `AssetInsert` instead of mounting the live three.js scene.
+- **Prerendered** — any GLB model with real geometry/materials, particle effects, or anything that would make Remotion's live render slow. Build it via `3d-blender`/`/blender` (output lands in `/assets/3d/<name>/`), set `assetPath` to the rendered file, and `source: "prerendered"` — `SceneVisual` then plays it via `AssetInsert` instead of mounting the live three.js scene.
 
 ## Workflow
 

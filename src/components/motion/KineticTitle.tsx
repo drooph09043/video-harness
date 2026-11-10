@@ -58,14 +58,14 @@ export const KineticTitle: React.FC<Props> = ({
             fps,
             config: { damping: 14, mass: 0.6 },
           });
-          const opacity = interpolate(entrance, [0, 1], [0, 1]);
-          const translateY = interpolate(entrance, [0, 1], [40, 0]);
           return (
             <span
               key={`${word}-${i}`}
               style={{
-                opacity,
-                transform: `translateY(${translateY}px)`,
+                // Individual transform properties (not a `transform` string) stay
+                // editable in Remotion Studio — see remotion-best-practices.
+                opacity: interpolate(entrance, [0, 1], [0, 1]),
+                translate: `0 ${interpolate(entrance, [0, 1], [40, 0])}px`,
               }}
             >
               {word}

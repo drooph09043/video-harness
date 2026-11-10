@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Episode } from "./episode";
 import type { Cast } from "./cast";
+import { FORMATS } from "../formats";
 
 export type ValidationResult = { errors: string[]; warnings: string[] };
 
@@ -118,6 +119,49 @@ function checkAssetsExist(
   }
 }
 
+type BlenderAssetMeta = {
+  resolution?: [number, number];
+  fps?: number;
+};
+
+/** Blender MCP output (`3d-blender` skill): a sibling meta.json next to the rendered asset. */
+function check3dAssets(episode: Episode, ctx: RuleContext, errors: string[]) {
+  const targetResolutions = episode.aspectRatios.map((ratio) => {
+    const format = FORMATS[ratio];
+    return `${format.width}x${format.height}`;
+  });
+
+  for (const scene of episode.scenes) {
+    const v = scene.visual;
+    if (v.mode !== "3d" || v.source !== "prerendered" || !v.assetPath) continue;
+
+    const metaPath = path.join(
+      ctx.projectRoot,
+      path.dirname(v.assetPath),
+      "meta.json",
+    );
+    if (!fileExists(metaPath)) {
+      errors.push(`scene "${scene.id}": missing meta.json for its 3d asset`);
+      continue;
+    }
+
+    const meta = JSON.parse(fs.readFileSync(metaPath, "utf8")) as BlenderAssetMeta;
+    if (meta.fps !== ctx.fps) {
+      errors.push(
+        `scene "${scene.id}": 3d asset meta.json fps (${meta.fps}) doesn't match the episode's ${ctx.fps}fps`,
+      );
+    }
+    const assetResolution = meta.resolution
+      ? `${meta.resolution[0]}x${meta.resolution[1]}`
+      : undefined;
+    if (!assetResolution || !targetResolutions.includes(assetResolution)) {
+      errors.push(
+        `scene "${scene.id}": 3d asset meta.json resolution (${assetResolution ?? "missing"}) doesn't match any of the episode's aspect ratios (${targetResolutions.join(", ")})`,
+      );
+    }
+  }
+}
+
 function checkAdRules(
   episode: Episode,
   ctx: RuleContext,
@@ -172,6 +216,7 @@ export const validateEpisodeRules = (
   checkDialogueSpeakers(episode, ctx, errors);
   checkLipsync(episode, ctx, errors);
   checkAssetsExist(episode, ctx, errors);
+  check3dAssets(episode, ctx, errors);
   checkAdRules(episode, ctx, errors, warnings);
 
   return { errors, warnings };

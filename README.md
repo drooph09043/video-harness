@@ -19,6 +19,12 @@ Production harness for short-form video (content reels + ads), built as code wit
 
 Until a tool is installed, the pipeline CLI steps that depend on it (`manim`, `lipsync`, `captions`, Kokoro-based `tts`) are marked optional and will tell you what's missing instead of failing silently.
 
+**Claude Code plugins/MCP servers** (see CLAUDE.md's Tooling section for what each does): the `remotion` and `frontend-design` plugins are connected. The Blender MCP and ElevenLabs MCP are not connected yet — `/blender`, `/voice-design`, `/sfx`, and `/music` need them and will say so and stop rather than fall back silently.
+
+## Optional MCP: Figma (later)
+
+A Figma MCP can be added later to export a character's layers straight to SVG into `/characters/<name>/`, instead of hand-drawing them. The rig's layer naming in Figma must match what `character-animation` expects (`poses/`, `expressions/`, `mouths/` — see `character.json`'s shape) or the exported files won't wire up to the existing rig conventions.
+
 ## Commands
 
 **Install dependencies**
