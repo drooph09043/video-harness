@@ -50,6 +50,7 @@ Production harness for short-form video: content reels (Instagram Reels / YouTub
 - **Visual design**: use frontend-design principles for title/end cards, lower thirds, ad layouts, and brand-kit scaffolding. Brand tokens still win over its defaults.
 - **3D**: build, light, and render via the Blender MCP — never as part of the Remotion render. Output to `/assets/3d/<name>/`: PNG sequence or MP4, the `.blend` file, and `meta.json` (resolution, fps, frame count, camera preset, render engine, samples). Remotion only imports finished renders. Simple 3D can still run live via `@remotion/three`.
 - **Voice/sound**: the `tts` pipeline step stays a script (ElevenLabs API or the free fallback) so renders stay repeatable. Use the ElevenLabs MCP only interactively — picking/designing cast.json voices, generating SFX into `/assets/sfx/`, music into `/assets/music/`, each with a `license.json`. Never clone or imitate a real person's voice.
+- **Generated environments**: when a scene's `character`/`dialogue`/`motion` visual needs an illustrated setting (see `visual-world`), generate it in the Gemini app (Imagen/Veo — consumer subscription, not an API key) and register it with `/gemini-asset`. Same originality rule as characters: never prompt for a copyrighted character or franchise.
 - **MCP tool calls are expensive** — batch Blender work into as few calls as possible; don't reach for an MCP tool when the CLI already does the job.
 
 ## Layout
