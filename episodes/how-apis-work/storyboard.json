@@ -1,0 +1,89 @@
+{
+  "slug": "how-apis-work",
+  "title": "How APIs actually work",
+  "kind": "content",
+  "brand": "default",
+  "format": "faceless-motion",
+  "aspectRatios": [
+    "9:16"
+  ],
+  "captions": true,
+  "cast": [],
+  "scenes": [
+    {
+      "id": "hook",
+      "narration": "You tap 'Buy Now'. Here's what happens in the next 200 milliseconds.",
+      "visual": {
+        "mode": "motion",
+        "template": "kinetic-title"
+      },
+      "durationInFrames": 60,
+      "transitionIn": "fade",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "beat-1",
+      "narration": "Your app is the customer. It never walks into the kitchen itself.",
+      "visual": {
+        "mode": "motion",
+        "template": "icon-stack"
+      },
+      "durationInFrames": 180,
+      "transitionIn": "cut",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "beat-2",
+      "narration": "It hands the order to an API: a waiter that only speaks one very specific language.",
+      "visual": {
+        "mode": "motion",
+        "template": "icon-stack"
+      },
+      "durationInFrames": 180,
+      "transitionIn": "cut",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "beat-3",
+      "narration": "GET. POST. PUT. DELETE. Different orders, same waiter, same kitchen door.",
+      "visual": {
+        "mode": "motion",
+        "template": "lower-third"
+      },
+      "durationInFrames": 180,
+      "transitionIn": "slide",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "beat-4",
+      "narration": "Roughly 200 milliseconds, start to finish: DNS lookup, connection, server work, and the trip back.",
+      "visual": {
+        "mode": "chart",
+        "chartType": "bar",
+        "data": [
+          { "label": "DNS", "value": 20 },
+          { "label": "Connect", "value": 30 },
+          { "label": "Server", "value": 100 },
+          { "label": "Response", "value": 50 }
+        ],
+        "annotations": [
+          "Typical breakdown in milliseconds — varies a lot by network and server load"
+        ]
+      },
+      "durationInFrames": 180,
+      "transitionIn": "cut",
+      "transitionOut": "cut"
+    },
+    {
+      "id": "takeaway",
+      "narration": "Request out, response back. That round trip is the whole API. You just never see the kitchen.",
+      "visual": {
+        "mode": "motion",
+        "template": "title-card"
+      },
+      "durationInFrames": 120,
+      "transitionIn": "fade",
+      "transitionOut": "fade"
+    }
+  ]
+}
