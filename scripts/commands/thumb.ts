@@ -1,5 +1,6 @@
+import fs from "node:fs";
 import path from "node:path";
-import { outDir } from "../lib/paths";
+import { previewDir } from "../lib/paths";
 import {
   buildEpisodeProps,
   remotionStill,
@@ -12,12 +13,13 @@ const COVER_FRAME = 15;
 export const thumb = async (slug: string): Promise<boolean> => {
   const baseProps = await buildEpisodeProps(slug, "9:16");
   let ok = true;
+  fs.mkdirSync(previewDir(slug), { recursive: true });
 
   for (const ratio of baseProps.episode.aspectRatios) {
     const props = await buildEpisodeProps(slug, ratio);
     const propsFile = writePropsFile(slug, `thumb-${ratio}`, props);
     const outFile = path.join(
-      outDir(slug),
+      previewDir(slug),
       `${slug}_${ratio.replace(":", "x")}_thumb.png`,
     );
 

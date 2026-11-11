@@ -1,6 +1,7 @@
+import fs from "node:fs";
 import path from "node:path";
 import type { AspectRatioId } from "../../src/formats";
-import { outDir } from "../lib/paths";
+import { previewDir } from "../lib/paths";
 import {
   buildEpisodeProps,
   remotionStill,
@@ -14,8 +15,9 @@ export const still = async (
 ): Promise<boolean> => {
   const props = await buildEpisodeProps(slug, ratio);
   const propsFile = writePropsFile(slug, `still-${ratio}-${frame}`, props);
+  fs.mkdirSync(previewDir(slug), { recursive: true });
   const outFile = path.join(
-    outDir(slug),
+    previewDir(slug),
     `${slug}_${ratio.replace(":", "x")}_frame${frame}.png`,
   );
 

@@ -19,6 +19,12 @@ export const captionsDir = (slug: string) =>
 export const assetsDir = (slug: string) =>
   path.join(episodeDir(slug), "assets");
 export const outDir = (slug: string) => path.join(episodeDir(slug), "out");
+/** Final deliverable renders only — what `render` produces. */
+export const finalDir = (slug: string) => path.join(outDir(slug), "final");
+/** Preview stills and cover thumbnails — not the deliverable, but not scratch either. */
+export const previewDir = (slug: string) => path.join(outDir(slug), "preview");
+/** Scratch: the `--props` JSON files Remotion's CLI needs on disk to render. Not a deliverable. */
+export const workDir = (slug: string) => path.join(outDir(slug), ".work");
 
 export const brandDir = (brand: string) =>
   path.join(projectRoot, "brands", brand);

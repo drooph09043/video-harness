@@ -4,7 +4,7 @@ import { selectScenes, type EpisodeProps } from "../../src/Episode";
 import { FORMATS, type AspectRatioId } from "../../src/formats";
 import type { CutLength } from "../../src/schema";
 import { run } from "../lib/exec";
-import { outDir } from "../lib/paths";
+import { finalDir } from "../lib/paths";
 import {
   buildEpisodeProps,
   remotionRender,
@@ -133,7 +133,7 @@ export const render = async (slug: string): Promise<boolean> => {
 
   const baseProps = await buildEpisodeProps(slug, "9:16");
   const targets = targetsFor(baseProps);
-  fs.mkdirSync(outDir(slug), { recursive: true });
+  fs.mkdirSync(finalDir(slug), { recursive: true });
 
   for (const target of targets) {
     const props = await buildEpisodeProps(
@@ -158,7 +158,7 @@ export const render = async (slug: string): Promise<boolean> => {
       props,
     );
     const outFile = path.join(
-      outDir(slug),
+      finalDir(slug),
       `${slug}_${target.ratio.replace(":", "x")}_${target.label}.mp4`,
     );
 

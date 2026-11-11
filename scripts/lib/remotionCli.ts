@@ -3,7 +3,7 @@ import path from "node:path";
 import type { EpisodeProps } from "../../src/Episode";
 import type { AspectRatioId } from "../../src/formats";
 import type { CutLength } from "../../src/schema";
-import { outDir, projectRoot } from "./paths";
+import { projectRoot, workDir } from "./paths";
 import { ensurePublicLinks } from "./publicLinks";
 import {
   audioPathsFor,
@@ -39,16 +39,16 @@ export const buildEpisodeProps = async (
   };
 };
 
-/** Remotion's --props flag reads a JSON file; write one per render target under the episode's out/ dir. */
+/** Remotion's --props flag reads a JSON file; write one per render target under out/.work — scratch, not a deliverable. */
 export const writePropsFile = (
   slug: string,
   name: string,
   props: EpisodeProps,
 ): string => {
-  fs.mkdirSync(outDir(slug), { recursive: true });
+  fs.mkdirSync(workDir(slug), { recursive: true });
   // ":" is invalid in Windows filenames (and collides with NTFS alternate-data-stream syntax).
   const safeName = name.replace(/:/g, "x");
-  const file = path.join(outDir(slug), `.props-${safeName}.json`);
+  const file = path.join(workDir(slug), `props-${safeName}.json`);
   fs.writeFileSync(file, JSON.stringify(props));
   return file;
 };
