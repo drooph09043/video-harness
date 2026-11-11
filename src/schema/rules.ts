@@ -108,6 +108,16 @@ function checkAssetsExist(
     if (assetPath && !fileExists(path.join(ctx.projectRoot, assetPath))) {
       errors.push(`scene "${scene.id}": asset "${assetPath}" does not exist`);
     }
+    const backgroundAssetPath =
+      "backgroundAssetPath" in v ? v.backgroundAssetPath : undefined;
+    if (
+      backgroundAssetPath &&
+      !fileExists(path.join(ctx.projectRoot, backgroundAssetPath))
+    ) {
+      errors.push(
+        `scene "${scene.id}": background asset "${backgroundAssetPath}" does not exist`,
+      );
+    }
     if (
       v.mode === "diagram" &&
       !fileExists(path.join(ctx.projectRoot, v.manimScript))

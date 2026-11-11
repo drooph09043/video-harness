@@ -13,14 +13,24 @@ export const visualModeSchema = z.enum([
 ]);
 export type VisualMode = z.infer<typeof visualModeSchema>;
 
+// Optional illustrated environment plate behind the subject — see the `visual-world` skill
+// and `/gemini-asset` command. A generated image or short looping clip, never required:
+// omit it and the scene falls back to a flat brand-color background like before.
+const generatedBackground = {
+  backgroundAssetPath: z.string().optional(),
+  backgroundTreatment: z.enum(["still", "ken-burns", "loop"]).default("still"),
+};
+
 const characterVisual = z.object({
   mode: z.literal("character"),
   framing: z.enum(["full", "medium", "closeup"]).default("medium"),
+  ...generatedBackground,
 });
 
 const dialogueVisual = z.object({
   mode: z.literal("dialogue"),
   shot: z.enum(["two-shot", "reverse-shot", "reaction"]).default("two-shot"),
+  ...generatedBackground,
 });
 
 const motionVisual = z.object({
@@ -31,6 +41,7 @@ const motionVisual = z.object({
     "lower-third",
     "icon-stack",
   ]),
+  ...generatedBackground,
 });
 
 const chartVisual = z.object({

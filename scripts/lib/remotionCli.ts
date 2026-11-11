@@ -7,6 +7,7 @@ import { projectRoot, workDir } from "./paths";
 import { ensurePublicLinks } from "./publicLinks";
 import {
   audioPathsFor,
+  backgroundAssetPathsFor,
   characterAssetsFor,
   loadBrand,
   loadCaptionWords,
@@ -33,6 +34,7 @@ export const buildEpisodeProps = async (
     variant,
     characterAssets: characterAssetsFor(episode),
     resolvedAssetPaths: resolvedAssetPathsFor(slug, episode),
+    backgroundAssetPaths: backgroundAssetPathsFor(episode),
     audioPaths: audioPathsFor(slug, episode),
     captionWords: loadCaptionWords(slug, episode),
     musicPath: musicPathFor(episode),

@@ -13,6 +13,7 @@ import { DialogueStage } from "../components/characters/DialogueStage";
 import { ProductHero } from "../components/ads/ProductHero";
 import { AssetInsert } from "../components/assets/AssetInsert";
 import { BrollSlot } from "../components/assets/BrollSlot";
+import { EnvironmentBackdrop } from "../components/assets/EnvironmentBackdrop";
 
 export type CharacterAsset = {
   poseSrc: string;
@@ -20,12 +21,16 @@ export type CharacterAsset = {
   mouthSrc?: string;
 };
 
+export type ResolvedBackground = { src: string; kind: "image" | "video" };
+
 type Props = {
   scene: Scene;
   /** character name -> resolved rig asset paths, from /characters/<name>/character.json. */
   characterAssets?: Record<string, CharacterAsset>;
   /** Absolute path to this scene's registered/rendered asset (3d/product/broll clip, or manim output), resolved by the CLI. */
   resolvedAssetPath?: string;
+  /** Generated environment plate/clip behind character/dialogue/motion content — see visual-world skill. */
+  background?: ResolvedBackground;
 };
 
 /** Picks and renders the one visual-mode component a scene declares. Never more than one per scene. */
@@ -33,18 +38,39 @@ export const SceneVisual: React.FC<Props> = ({
   scene,
   characterAssets = {},
   resolvedAssetPath,
+  background,
 }) => {
   const brand = useBrand();
   const v = scene.visual;
   const text = scene.onScreenText ?? scene.narration ?? "";
 
+  /** Wraps content with its generated environment plate behind it, when the scene has one. */
+  const withBackground = (content: React.ReactNode): React.ReactNode =>
+    background ? (
+      <>
+        <EnvironmentBackdrop
+          src={background.src}
+          kind={background.kind}
+          treatment={
+            "backgroundTreatment" in v ? v.backgroundTreatment : "still"
+          }
+        />
+        {content}
+      </>
+    ) : (
+      content
+    );
+
   switch (v.mode) {
     case "motion": {
       const words = text.split(/\s+/).filter(Boolean);
-      if (v.template === "kinetic-title") return <KineticTitle words={words} />;
-      if (v.template === "title-card") return <TitleCard title={text} />;
-      if (v.template === "lower-third") return <LowerThird name={text} />;
-      return (
+      const visual = v.template === "kinetic-title" ? (
+        <KineticTitle words={words} />
+      ) : v.template === "title-card" ? (
+        <TitleCard title={text} transparent={Boolean(background)} />
+      ) : v.template === "lower-third" ? (
+        <LowerThird name={text} />
+      ) : (
         <IconStack
           items={words.map((word) => ({
             label: word,
@@ -52,6 +78,7 @@ export const SceneVisual: React.FC<Props> = ({
           }))}
         />
       );
+      return withBackground(visual);
     }
 
     case "text":
@@ -70,17 +97,17 @@ export const SceneVisual: React.FC<Props> = ({
       const name = scene.characters[0]?.name;
       const asset = name ? characterAssets[name] : undefined;
       if (!asset) {
-        return (
-          <AbsoluteFill style={{ backgroundColor: brand.colors.background }} />
+        return withBackground(
+          <AbsoluteFill style={{ backgroundColor: brand.colors.background }} />,
         );
       }
-      return (
+      return withBackground(
         <Character
           poseSrc={asset.poseSrc}
           expressionSrc={asset.expressionSrc}
           mouthSrc={asset.mouthSrc}
           position={scene.characters[0].position}
-        />
+        />,
       );
     }
 
@@ -94,12 +121,12 @@ export const SceneVisual: React.FC<Props> = ({
             : null;
         })
         .filter((c): c is NonNullable<typeof c> => c !== null);
-      return (
+      return withBackground(
         <DialogueStage
           characters={characters}
           activeSpeaker={scene.lines?.[0]?.speaker}
           shot={v.shot}
-        />
+        />,
       );
     }
 

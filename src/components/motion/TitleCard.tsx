@@ -11,9 +11,15 @@ import { useBrand } from "../brand/BrandContext";
 type Props = {
   title: string;
   subtitle?: string;
+  /** Skip the solid fill — for when an EnvironmentBackdrop is already behind this. */
+  transparent?: boolean;
 };
 
-export const TitleCard: React.FC<Props> = ({ title, subtitle }) => {
+export const TitleCard: React.FC<Props> = ({
+  title,
+  subtitle,
+  transparent = false,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const brand = useBrand();
@@ -25,14 +31,26 @@ export const TitleCard: React.FC<Props> = ({ title, subtitle }) => {
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: brand.colors.background,
+        backgroundColor: transparent ? undefined : brand.colors.background,
         justifyContent: "center",
         alignItems: "center",
         padding: brand.spacing.xl,
       }}
     >
       <div
-        style={{ opacity, transform: `scale(${scale})`, textAlign: "center" }}
+        style={{
+          opacity,
+          transform: `scale(${scale})`,
+          textAlign: "center",
+          // A scrim keeps text legible over an arbitrary generated backdrop, whatever its brightness.
+          ...(transparent
+            ? {
+                background: "rgba(0,0,0,0.45)",
+                borderRadius: 16,
+                padding: `${brand.spacing.sm}px ${brand.spacing.lg}px`,
+              }
+            : {}),
+        }}
       >
         <div
           style={{

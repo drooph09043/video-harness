@@ -94,6 +94,28 @@ export const resolvedAssetPathsFor = (
   return out;
 };
 
+export type ResolvedBackground = { src: string; kind: "image" | "video" };
+const VIDEO_EXTENSIONS = /\.(mp4|webm|mov)$/i;
+
+/** Generated environment plates/clips behind character/dialogue/motion scenes (see visual-world, /gemini-asset). */
+export const backgroundAssetPathsFor = (
+  episode: Episode,
+): Record<string, ResolvedBackground> => {
+  const out: Record<string, ResolvedBackground> = {};
+  for (const scene of episode.scenes) {
+    const v = scene.visual;
+    if (!("backgroundAssetPath" in v) || !v.backgroundAssetPath) continue;
+    const isVideo = VIDEO_EXTENSIONS.test(v.backgroundAssetPath);
+    const abs = path.join(projectRoot, v.backgroundAssetPath);
+    out[scene.id] = {
+      // images render via <Img> (staticFile + public-relative path); video via <OffthreadVideo> (absolute, reads local files directly).
+      src: isVideo ? abs : toPublicPath(abs),
+      kind: isVideo ? "video" : "image",
+    };
+  }
+  return out;
+};
+
 export const musicPathFor = (episode: Episode): string | undefined => {
   if (!episode.music) return undefined;
   const dir = path.join(musicDir(), episode.music.track);

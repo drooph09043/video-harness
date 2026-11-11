@@ -8,7 +8,11 @@ import { DisclaimerBar } from "./components/ads/DisclaimerBar";
 import { OfferBadge } from "./components/ads/OfferBadge";
 import { MusicBed } from "./components/audio/MusicBed";
 import { Caption, type CaptionWord } from "./components/captions/Caption";
-import { SceneVisual, type CharacterAsset } from "./scenes/SceneVisual";
+import {
+  SceneVisual,
+  type CharacterAsset,
+  type ResolvedBackground,
+} from "./scenes/SceneVisual";
 import type { Episode as EpisodeData, Scene, CutLength } from "./schema";
 import { FORMATS, type AspectRatioId } from "./formats";
 import { defaultBrand, type BrandTokens } from "../brands/default/tokens";
@@ -21,6 +25,8 @@ export type EpisodeProps = {
   variant?: number;
   characterAssets?: Record<string, CharacterAsset>;
   resolvedAssetPaths?: Record<string, string>;
+  /** Generated environment plates/clips for character/dialogue/motion scenes, keyed by scene id. */
+  backgroundAssetPaths?: Record<string, ResolvedBackground>;
   audioPaths?: Record<string, string>;
   /** Per-scene caption words, keyed by scene id (filled in by the `captions` pipeline step). */
   captionWords?: Record<string, CaptionWord[]>;
@@ -54,6 +60,7 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({
   variant,
   characterAssets = {},
   resolvedAssetPaths = {},
+  backgroundAssetPaths = {},
   audioPaths = {},
   captionWords = {},
   musicPath,
@@ -82,6 +89,7 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({
                 scene={scene}
                 characterAssets={characterAssets}
                 resolvedAssetPath={resolvedAssetPaths[scene.id]}
+                background={backgroundAssetPaths[scene.id]}
               />
             </SceneTransition>
             {audioPaths[scene.id] && <Audio src={audioPaths[scene.id]} />}
