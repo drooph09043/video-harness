@@ -26,7 +26,9 @@
       "narration": "Your app is the customer. It never walks into the kitchen itself.",
       "visual": {
         "mode": "motion",
-        "template": "icon-stack"
+        "template": "lower-third",
+        "backgroundAssetPath": "episodes/how-apis-work/assets/dining-room.png",
+        "backgroundTreatment": "ken-burns"
       },
       "durationInFrames": 180,
       "transitionIn": "cut",
@@ -37,7 +39,9 @@
       "narration": "It hands the order to an API: a waiter that only speaks one very specific language.",
       "visual": {
         "mode": "motion",
-        "template": "icon-stack"
+        "template": "lower-third",
+        "backgroundAssetPath": "episodes/how-apis-work/assets/kitchen-pass.png",
+        "backgroundTreatment": "ken-burns"
       },
       "durationInFrames": 180,
       "transitionIn": "cut",
@@ -48,7 +52,9 @@
       "narration": "GET. POST. PUT. DELETE. Different orders, same waiter, same kitchen door.",
       "visual": {
         "mode": "motion",
-        "template": "lower-third"
+        "template": "lower-third",
+        "backgroundAssetPath": "episodes/how-apis-work/assets/kitchen-pass.png",
+        "backgroundTreatment": "ken-burns"
       },
       "durationInFrames": 180,
       "transitionIn": "slide",
@@ -79,7 +85,9 @@
       "narration": "Request out, response back. That round trip is the whole API. You just never see the kitchen.",
       "visual": {
         "mode": "motion",
-        "template": "title-card"
+        "template": "title-card",
+        "backgroundAssetPath": "episodes/how-apis-work/assets/dining-room.png",
+        "backgroundTreatment": "ken-burns"
       },
       "durationInFrames": 120,
       "transitionIn": "fade",
