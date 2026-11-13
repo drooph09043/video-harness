@@ -116,6 +116,23 @@ export const backgroundAssetPathsFor = (
   return out;
 };
 
+export type ResolvedSfxCue = { src: string; startFrame: number; volume: number };
+
+export const sfxPathsFor = (episode: Episode): Record<string, ResolvedSfxCue[]> => {
+  const out: Record<string, ResolvedSfxCue[]> = {};
+  for (const scene of episode.scenes) {
+    const cues = scene.sfx
+      .filter((cue): cue is typeof cue & { src: string } => Boolean(cue.src))
+      .map((cue) => ({
+        src: path.join(projectRoot, cue.src),
+        startFrame: cue.startFrame,
+        volume: cue.volume,
+      }));
+    if (cues.length) out[scene.id] = cues;
+  }
+  return out;
+};
+
 export const musicPathFor = (episode: Episode): string | undefined => {
   if (!episode.music) return undefined;
   const dir = path.join(musicDir(), episode.music.track);

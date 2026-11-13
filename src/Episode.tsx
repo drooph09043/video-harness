@@ -7,6 +7,7 @@ import { CTAEndCard } from "./components/ads/CTAEndCard";
 import { DisclaimerBar } from "./components/ads/DisclaimerBar";
 import { OfferBadge } from "./components/ads/OfferBadge";
 import { MusicBed } from "./components/audio/MusicBed";
+import { SfxCue } from "./components/audio/SfxCue";
 import { Caption, type CaptionWord } from "./components/captions/Caption";
 import {
   SceneVisual,
@@ -32,6 +33,8 @@ export type EpisodeProps = {
   captionWords?: Record<string, CaptionWord[]>;
   /** Absolute path to the resolved music track file, if `episode.music` is set. */
   musicPath?: string;
+  /** Sourced SFX cues per scene, keyed by scene id (filled in by the `sfx` pipeline step). */
+  sfxPaths?: Record<string, Array<{ src: string; startFrame: number; volume: number }>>;
 };
 
 /** Scene length before `tts` has run and filled in a real duration. */
@@ -64,6 +67,7 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({
   audioPaths = {},
   captionWords = {},
   musicPath,
+  sfxPaths = {},
 }) => {
   const scenes = selectScenes(episode, cutLength, variant);
   let cursor = 0;
@@ -93,6 +97,9 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({
               />
             </SceneTransition>
             {audioPaths[scene.id] && <Audio src={audioPaths[scene.id]} />}
+            {(sfxPaths[scene.id] ?? []).map((cue, i) => (
+              <SfxCue key={i} src={cue.src} startFrame={cue.startFrame} volume={cue.volume} />
+            ))}
             {episode.captions && captionWords[scene.id] && (
               <Caption words={captionWords[scene.id]} />
             )}

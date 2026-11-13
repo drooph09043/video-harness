@@ -14,6 +14,7 @@ import {
   loadEpisode,
   musicPathFor,
   resolvedAssetPathsFor,
+  sfxPathsFor,
 } from "./renderProps";
 import { run } from "./exec";
 
@@ -38,6 +39,7 @@ export const buildEpisodeProps = async (
     audioPaths: audioPathsFor(slug, episode),
     captionWords: loadCaptionWords(slug, episode),
     musicPath: musicPathFor(episode),
+    sfxPaths: sfxPathsFor(episode),
   };
 };
 
