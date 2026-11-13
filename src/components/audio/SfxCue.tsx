@@ -1,7 +1,8 @@
 import React from "react";
-import { Audio, Sequence } from "remotion";
+import { Audio, Sequence, staticFile } from "remotion";
 
 type Props = {
+  /** Path relative to the project root (passed to staticFile()). */
   src: string;
   /** Frame within the current scene at which the effect fires. */
   startFrame?: number;
@@ -15,6 +16,6 @@ export const SfxCue: React.FC<Props> = ({
   volume = 1,
 }) => (
   <Sequence from={startFrame} layout="none">
-    <Audio src={src} volume={volume} />
+    <Audio src={staticFile(src)} volume={volume} />
   </Sequence>
 );

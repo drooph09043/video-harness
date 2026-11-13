@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, Composition, Sequence } from "remotion";
+import { AbsoluteFill, Audio, Composition, Sequence, staticFile } from "remotion";
 import type { CalculateMetadataFunction } from "remotion";
 import { BrandProvider } from "./components/brand/BrandContext";
 import { SceneTransition } from "./components/motion/SceneTransition";
@@ -31,7 +31,7 @@ export type EpisodeProps = {
   audioPaths?: Record<string, string>;
   /** Per-scene caption words, keyed by scene id (filled in by the `captions` pipeline step). */
   captionWords?: Record<string, CaptionWord[]>;
-  /** Absolute path to the resolved music track file, if `episode.music` is set. */
+  /** Path relative to the project root (passed to staticFile()) to the resolved music track file, if `episode.music` is set. */
   musicPath?: string;
   /** Sourced SFX cues per scene, keyed by scene id (filled in by the `sfx` pipeline step). */
   sfxPaths?: Record<string, Array<{ src: string; startFrame: number; volume: number }>>;
@@ -96,7 +96,9 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({
                 background={backgroundAssetPaths[scene.id]}
               />
             </SceneTransition>
-            {audioPaths[scene.id] && <Audio src={audioPaths[scene.id]} />}
+            {audioPaths[scene.id] && (
+              <Audio src={staticFile(audioPaths[scene.id])} />
+            )}
             {(sfxPaths[scene.id] ?? []).map((cue, i) => (
               <SfxCue key={i} src={cue.src} startFrame={cue.startFrame} volume={cue.volume} />
             ))}

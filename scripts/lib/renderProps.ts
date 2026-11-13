@@ -67,7 +67,7 @@ export const audioPathsFor = (
   const out: Record<string, string> = {};
   for (const scene of episode.scenes) {
     const file = path.join(audioDir(slug), `${scene.id}.wav`);
-    if (fs.existsSync(file)) out[scene.id] = file;
+    if (fs.existsSync(file)) out[scene.id] = toPublicPath(file);
   }
   return out;
 };
@@ -124,7 +124,7 @@ export const sfxPathsFor = (episode: Episode): Record<string, ResolvedSfxCue[]> 
     const cues = scene.sfx
       .filter((cue): cue is typeof cue & { src: string } => Boolean(cue.src))
       .map((cue) => ({
-        src: path.join(projectRoot, cue.src),
+        src: cue.src,
         startFrame: cue.startFrame,
         volume: cue.volume,
       }));
@@ -138,7 +138,7 @@ export const musicPathFor = (episode: Episode): string | undefined => {
   const dir = path.join(musicDir(), episode.music.track);
   if (!fs.existsSync(dir)) return undefined;
   const file = fs.readdirSync(dir).find((f) => !f.endsWith(".json"));
-  return file ? path.join(dir, file) : undefined;
+  return file ? toPublicPath(path.join(dir, file)) : undefined;
 };
 
 export type ResolvedCharacterAsset = {

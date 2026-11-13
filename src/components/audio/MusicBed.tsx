@@ -1,9 +1,10 @@
 import React from "react";
-import { Audio, interpolate } from "remotion";
+import { Audio, interpolate, staticFile } from "remotion";
 
 type DuckRange = { startFrame: number; endFrame: number };
 
 type Props = {
+  /** Path relative to the project root (passed to staticFile()). */
   src: string;
   baseVolume?: number;
   duckedVolume?: number;
@@ -43,5 +44,5 @@ export const MusicBed: React.FC<Props> = ({
     return baseVolume;
   };
 
-  return <Audio src={src} volume={volume} />;
+  return <Audio src={staticFile(src)} volume={volume} />;
 };
