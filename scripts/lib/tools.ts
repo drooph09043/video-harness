@@ -1,4 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
 import { pythonCheck, toolExists } from "./exec";
+import { projectRoot } from "./paths";
 
 export type ToolCheck = { ok: boolean; message: string };
 
@@ -10,10 +13,16 @@ export const checkFfmpeg = (): ToolCheck =>
         message: "ffmpeg/ffprobe missing — see README.md install steps",
       };
 
-export const checkRhubarb = (): ToolCheck =>
-  toolExists("rhubarb")
-    ? { ok: true, message: "Rhubarb available" }
-    : { ok: false, message: "Rhubarb Lip Sync not installed — see README.md" };
+export const rhubarbBinary = (): string =>
+  path.join(projectRoot, "tools", "rhubarb", "rhubarb.exe");
+
+export const checkRhubarb = (): ToolCheck => {
+  if (toolExists("rhubarb"))
+    return { ok: true, message: "Rhubarb available (PATH)" };
+  if (fs.existsSync(rhubarbBinary()))
+    return { ok: true, message: "Rhubarb available (tools/rhubarb)" };
+  return { ok: false, message: "Rhubarb Lip Sync not installed — see README.md" };
+};
 
 export const checkCaptionsTool = (): ToolCheck => {
   if (pythonCheck("from faster_whisper import WhisperModel")) {

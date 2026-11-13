@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { episodeSchema } from "../../src/schema";
-import { run } from "../lib/exec";
+import { run, toolExists } from "../lib/exec";
 import { audioDir, lipsyncDir } from "../lib/paths";
 import { readStoryboard } from "../lib/storyboard";
-import { checkRhubarb } from "../lib/tools";
+import { checkRhubarb, rhubarbBinary } from "../lib/tools";
 
 export const lipsync = (slug: string): boolean => {
   const check = checkRhubarb();
@@ -32,7 +32,8 @@ export const lipsync = (slug: string): boolean => {
 
     for (const name of speakers) {
       const outFile = path.join(lipsyncDir(slug), `${scene.id}_${name}.json`);
-      const result = run("rhubarb", ["-f", "json", "-o", outFile, audioFile]);
+      const rhubarbCmd = toolExists("rhubarb") ? "rhubarb" : rhubarbBinary();
+      const result = run(rhubarbCmd, ["-f", "json", "-o", outFile, audioFile]);
       if (!result.ok) {
         console.log(
           `lipsync ${slug}: FAILED on "${scene.id}/${name}" — ${result.stderr}`,

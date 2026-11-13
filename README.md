@@ -12,9 +12,9 @@ Production harness for short-form video (content reels + ads), built as code wit
 | Python 3 | ✅ installed (3.13.1) | Manim, faster-whisper, Kokoro TTS | — |
 | Blender | ❌ not installed | pre-rendering heavy 3D assets | `winget install BlenderFoundation.Blender` |
 | Manim | ❌ not usable (a stray/broken `manim` package is on this machine — `import manim` succeeds but `from manim import Scene` fails) | `diagram` scenes | `pip install --force-reinstall manim` (also needs a LaTeX distro for math: `winget install MiKTeX.MiKTeX`) |
-| Rhubarb Lip Sync | ❌ not installed | mouth shapes for `character`/`dialogue` scenes | Download `Rhubarb-Lip-Sync-1.14.0-Windows.zip` from the [releases page](https://github.com/DanielSWolf/rhubarb-lip-sync/releases), unzip anywhere, add the folder to `PATH` |
-| faster-whisper | ❌ not installed (needs Python) | word-timed captions | `pip install faster-whisper` |
-| Kokoro TTS (free fallback) | ❌ not installed (needs Python) | narration/dialogue voices without an API key | `pip install -U kokoro-onnx`, then download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the [kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases) into `/assets/tts/` |
+| Rhubarb Lip Sync | ✅ installed, project-local at `tools/rhubarb/rhubarb.exe` (not on `PATH`) | mouth shapes for `character`/`dialogue` scenes | Downloaded `Rhubarb-Lip-Sync-1.14.0-Windows.zip` from the [releases page](https://github.com/DanielSWolf/rhubarb-lip-sync/releases) and extracted it into `tools/rhubarb/` — `checkRhubarb()` resolves it via `rhubarbBinary()` without needing `PATH` |
+| faster-whisper | ✅ installed | word-timed captions | `pip install faster-whisper` (the `small` model, ~500MB, downloads automatically on first use) |
+| Kokoro TTS | ✅ installed, project-local at `/assets/tts/` | narration/dialogue voices without an API key | `pip install -U kokoro-onnx`, then downloaded `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the [kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases) into `/assets/tts/` |
 | ElevenLabs (optional, higher quality) | optional | narration/dialogue voices | API key only — set `ELEVENLABS_API_KEY` in `.env` |
 
 Until a tool is installed, the pipeline CLI steps that depend on it (`manim`, `lipsync`, `captions`, Kokoro-based `tts`) are marked optional and will tell you what's missing instead of failing silently.
