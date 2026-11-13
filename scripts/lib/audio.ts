@@ -20,7 +20,7 @@ export const fitToDuration = (
   destFile: string,
 ): void => {
   const srcSeconds = probeDurationSeconds(srcFile);
-  if (srcSeconds <= 0) {
+  if (!Number.isFinite(srcSeconds) || srcSeconds <= 0) {
     throw new Error(`fitToDuration: could not read duration of "${srcFile}"`);
   }
 

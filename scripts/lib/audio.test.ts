@@ -43,4 +43,12 @@ describe("fitToDuration", () => {
     expect(probeDurationSeconds(dest)).toBeGreaterThan(4.5);
     expect(probeDurationSeconds(dest)).toBeLessThan(5.5);
   });
+
+  it("throws clear error when ffprobe cannot read duration (NaN case)", () => {
+    const nonExistentFile = path.join(tmpDir, "does-not-exist.wav");
+    const dest = path.join(tmpDir, "output.wav");
+    expect(() => fitToDuration(nonExistentFile, 1, dest)).toThrow(
+      /could not read duration/,
+    );
+  });
 });
