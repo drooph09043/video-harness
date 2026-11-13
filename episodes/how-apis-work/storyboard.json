@@ -8,11 +8,16 @@
     "9:16"
   ],
   "captions": true,
+  "music": {
+    "brief": "chill lo-fi beat",
+    "volume": 0.25,
+    "track": "chill-lo-fi-beat"
+  },
   "cast": [],
   "scenes": [
     {
       "id": "hook",
-      "durationInFrames": 60,
+      "durationInFrames": 126,
       "narration": "You tap 'Buy Now'. Here's what happens in the next 200 milliseconds.",
       "visual": {
         "mode": "motion",
@@ -27,7 +32,7 @@
     },
     {
       "id": "beat-1",
-      "durationInFrames": 180,
+      "durationInFrames": 115,
       "narration": "Your app is the customer. It never walks into the kitchen itself.",
       "visual": {
         "mode": "motion",
@@ -43,7 +48,7 @@
     },
     {
       "id": "beat-2",
-      "durationInFrames": 180,
+      "durationInFrames": 169,
       "narration": "It hands the order to an API: a waiter that only speaks one very specific language.",
       "visual": {
         "mode": "motion",
@@ -59,7 +64,7 @@
     },
     {
       "id": "beat-3",
-      "durationInFrames": 180,
+      "durationInFrames": 156,
       "narration": "GET. POST. PUT. DELETE. Different orders, same waiter, same kitchen door.",
       "visual": {
         "mode": "motion",
@@ -82,7 +87,7 @@
     },
     {
       "id": "beat-4",
-      "durationInFrames": 180,
+      "durationInFrames": 202,
       "narration": "Roughly 200 milliseconds, start to finish: DNS lookup, connection, server work, and the trip back.",
       "visual": {
         "mode": "chart",
@@ -117,7 +122,7 @@
     },
     {
       "id": "takeaway",
-      "durationInFrames": 120,
+      "durationInFrames": 181,
       "narration": "Request out, response back. That round trip is the whole API. You just never see the kitchen.",
       "visual": {
         "mode": "motion",

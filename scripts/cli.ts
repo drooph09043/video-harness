@@ -11,6 +11,7 @@ import { captions } from "./commands/captions";
 import { characterNew } from "./commands/character";
 import { lipsync } from "./commands/lipsync";
 import { manim } from "./commands/manim";
+import { music } from "./commands/music";
 import { newEpisode } from "./commands/new";
 import { render } from "./commands/render";
 import { sfx } from "./commands/sfx";
@@ -29,6 +30,7 @@ const USAGE = `Usage: npm run reel -- <subcommand> [args]
   captions <slug>                      word-timed captions + .srt export
   manim <slug>                         render referenced Manim scripts
   sfx <slug>                           source licensed sound effects from Freesound
+  music <slug>                         source + fit a licensed music track from Freesound
   asset <slug> <path>                  register a 3D/product/broll asset
   still <slug> <frame> [--ratio r]     render one frame
   render <slug>                        render every ratio x cut x variant
@@ -53,6 +55,7 @@ const SLUG_COMMANDS = new Set([
   "captions",
   "manim",
   "sfx",
+  "music",
   "asset",
   "still",
   "render",
@@ -100,6 +103,10 @@ async function main(): Promise<void> {
 
     case "sfx":
       ok = await sfx(rest[0]);
+      break;
+
+    case "music":
+      ok = await music(rest[0]);
       break;
 
     case "asset":
