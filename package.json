@@ -26,14 +26,16 @@
     "eslint": "10.12.0",
     "prettier": "3.8.1",
     "tsx": "^4.23.15",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vitest": "^5.1.0"
   },
   "scripts": {
     "dev": "remotion studio",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src scripts && tsc",
-    "reel": "tsx scripts/cli.ts"
+    "reel": "tsx scripts/cli.ts",
+    "test": "vitest run"
   },
   "allowScripts": {
     "esbuild": false
