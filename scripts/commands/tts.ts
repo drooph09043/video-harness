@@ -77,7 +77,7 @@ export const tts = async (slug: string): Promise<boolean> => {
     const text = scene.narration || scene.lines?.map((l) => l.text).join(" ");
     if (!text) continue;
     const speaker = scene.lines?.[0]?.speaker;
-    const voice = (speaker && cast[speaker]?.voice) || "default";
+    const voice = (speaker && cast[speaker]?.voice) || "af_heart";
     const outFile = path.join(audioDir(slug), `${scene.id}.wav`);
 
     try {
