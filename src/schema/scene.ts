@@ -24,6 +24,17 @@ export const dialogueLineSchema = z.object({
 });
 export type DialogueLine = z.infer<typeof dialogueLineSchema>;
 
+export const sceneSfxCueSchema = z.object({
+  /** Author-written search phrase, e.g. "kitchen sizzle" — resolved to a real file by the `sfx` pipeline step. */
+  brief: z.string(),
+  /** Frame within the scene (not the episode) at which the effect fires. */
+  startFrame: z.number().int().nonnegative(),
+  volume: z.number().min(0).max(1).default(1),
+  /** Filled in by `scripts/commands/sfx.ts`; absent means not yet sourced. */
+  src: z.string().optional(),
+});
+export type SceneSfxCue = z.infer<typeof sceneSfxCueSchema>;
+
 export const sceneCharacterSchema = z.object({
   name: z.string(),
   onScreen: z.boolean().default(true),
@@ -47,12 +58,14 @@ export const sceneSchema = z
     transitionOut: transitionSchema.default("cut"),
     cuts: z.array(cutLengthSchema).optional(),
     ctaEndCard: z.boolean().default(false),
+    sfx: z.array(sceneSfxCueSchema).default([]),
   })
   .superRefine((scene, ctx) => {
-    if (!scene.narration && !scene.lines?.length && !scene.onScreenText) {
+    if (!scene.narration && !scene.lines?.length && !scene.ctaEndCard) {
       ctx.addIssue({
         code: "custom",
-        message: "scene needs narration, dialogue lines, or onScreenText",
+        message:
+          "scene needs narration or dialogue lines (onScreenText alone isn't enough, unless the scene is a ctaEndCard)",
         path: ["narration"],
       });
     }
