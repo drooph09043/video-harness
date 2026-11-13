@@ -1,3 +1,9 @@
+try {
+  process.loadEnvFile();
+} catch {
+  // .env is optional — missing file is fine, just means no API keys are set.
+}
+
 import { all } from "./commands/all";
 import { asset } from "./commands/asset";
 import { brandNew } from "./commands/brand";
@@ -7,6 +13,7 @@ import { lipsync } from "./commands/lipsync";
 import { manim } from "./commands/manim";
 import { newEpisode } from "./commands/new";
 import { render } from "./commands/render";
+import { sfx } from "./commands/sfx";
 import { still } from "./commands/still";
 import { thumb } from "./commands/thumb";
 import { tts } from "./commands/tts";
@@ -21,6 +28,7 @@ const USAGE = `Usage: npm run reel -- <subcommand> [args]
   lipsync <slug>                       Rhubarb mouth shapes for on-screen speakers
   captions <slug>                      word-timed captions + .srt export
   manim <slug>                         render referenced Manim scripts
+  sfx <slug>                           source licensed sound effects from Freesound
   asset <slug> <path>                  register a 3D/product/broll asset
   still <slug> <frame> [--ratio r]     render one frame
   render <slug>                        render every ratio x cut x variant
@@ -44,6 +52,7 @@ const SLUG_COMMANDS = new Set([
   "lipsync",
   "captions",
   "manim",
+  "sfx",
   "asset",
   "still",
   "render",
@@ -87,6 +96,10 @@ async function main(): Promise<void> {
 
     case "manim":
       ok = manim(rest[0]);
+      break;
+
+    case "sfx":
+      ok = await sfx(rest[0]);
       break;
 
     case "asset":

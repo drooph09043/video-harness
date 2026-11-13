@@ -12,17 +12,22 @@
   "scenes": [
     {
       "id": "hook",
+      "durationInFrames": 60,
       "narration": "You tap 'Buy Now'. Here's what happens in the next 200 milliseconds.",
       "visual": {
         "mode": "motion",
-        "template": "kinetic-title"
+        "template": "kinetic-title",
+        "backgroundTreatment": "still"
       },
-      "durationInFrames": 60,
+      "characters": [],
       "transitionIn": "fade",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "beat-1",
+      "durationInFrames": 180,
       "narration": "Your app is the customer. It never walks into the kitchen itself.",
       "visual": {
         "mode": "motion",
@@ -30,12 +35,15 @@
         "backgroundAssetPath": "episodes/how-apis-work/assets/dining-room.png",
         "backgroundTreatment": "ken-burns"
       },
-      "durationInFrames": 180,
+      "characters": [],
       "transitionIn": "cut",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "beat-2",
+      "durationInFrames": 180,
       "narration": "It hands the order to an API: a waiter that only speaks one very specific language.",
       "visual": {
         "mode": "motion",
@@ -43,12 +51,15 @@
         "backgroundAssetPath": "episodes/how-apis-work/assets/kitchen-pass.png",
         "backgroundTreatment": "ken-burns"
       },
-      "durationInFrames": 180,
+      "characters": [],
       "transitionIn": "cut",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "beat-3",
+      "durationInFrames": 180,
       "narration": "GET. POST. PUT. DELETE. Different orders, same waiter, same kitchen door.",
       "visual": {
         "mode": "motion",
@@ -56,32 +67,57 @@
         "backgroundAssetPath": "episodes/how-apis-work/assets/kitchen-pass.png",
         "backgroundTreatment": "ken-burns"
       },
-      "durationInFrames": 180,
+      "characters": [],
       "transitionIn": "slide",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": [
+        {
+          "brief": "notification ping",
+          "startFrame": 0,
+          "volume": 1,
+          "src": "assets/sfx/notification-ping/878433.mp3"
+        }
+      ]
     },
     {
       "id": "beat-4",
+      "durationInFrames": 180,
       "narration": "Roughly 200 milliseconds, start to finish: DNS lookup, connection, server work, and the trip back.",
       "visual": {
         "mode": "chart",
         "chartType": "bar",
         "data": [
-          { "label": "DNS", "value": 20 },
-          { "label": "Connect", "value": 30 },
-          { "label": "Server", "value": 100 },
-          { "label": "Response", "value": 50 }
+          {
+            "label": "DNS",
+            "value": 20
+          },
+          {
+            "label": "Connect",
+            "value": 30
+          },
+          {
+            "label": "Server",
+            "value": 100
+          },
+          {
+            "label": "Response",
+            "value": 50
+          }
         ],
         "annotations": [
           "Typical breakdown in milliseconds — varies a lot by network and server load"
         ]
       },
-      "durationInFrames": 180,
+      "characters": [],
       "transitionIn": "cut",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "takeaway",
+      "durationInFrames": 120,
       "narration": "Request out, response back. That round trip is the whole API. You just never see the kitchen.",
       "visual": {
         "mode": "motion",
@@ -89,9 +125,11 @@
         "backgroundAssetPath": "episodes/how-apis-work/assets/dining-room.png",
         "backgroundTreatment": "ken-burns"
       },
-      "durationInFrames": 120,
+      "characters": [],
       "transitionIn": "fade",
-      "transitionOut": "fade"
+      "transitionOut": "fade",
+      "ctaEndCard": false,
+      "sfx": []
     }
   ]
 }
