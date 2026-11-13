@@ -44,6 +44,15 @@ export const adSchema = z.object({
 });
 export type Ad = z.infer<typeof adSchema>;
 
+export const episodeMusicSchema = z.object({
+  /** Author-written mood/style phrase, e.g. "upbeat lo-fi" — resolved to a real track by the `music` pipeline step. */
+  brief: z.string(),
+  volume: z.number().min(0).max(1).default(0.3),
+  /** Filled in by `scripts/commands/music.ts`; absent means not yet sourced. */
+  track: z.string().optional(),
+});
+export type EpisodeMusic = z.infer<typeof episodeMusicSchema>;
+
 export const episodeSchema = z
   .object({
     slug: z
@@ -55,12 +64,7 @@ export const episodeSchema = z
     format: episodeFormatSchema,
     aspectRatios: z.array(aspectRatioSchema).default(["9:16"]),
     captions: z.boolean().default(true),
-    music: z
-      .object({
-        track: z.string(),
-        volume: z.number().min(0).max(1).default(0.3),
-      })
-      .optional(),
+    music: episodeMusicSchema.optional(),
     cast: z.array(z.string()).default([]),
     scenes: z.array(sceneSchema).min(1),
     ad: adSchema.optional(),
