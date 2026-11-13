@@ -15,108 +15,210 @@
   "scenes": [
     {
       "id": "hook",
+      "durationInFrames": 70,
       "lines": [
-        { "speaker": "nova", "text": "Your battery hates you. Specifically.", "expression": "smug" }
+        {
+          "speaker": "nova",
+          "text": "Your battery hates you. Specifically.",
+          "expression": "smug"
+        }
       ],
       "visual": {
         "mode": "dialogue",
-        "shot": "two-shot"
+        "shot": "two-shot",
+        "backgroundTreatment": "still"
       },
       "characters": [
-        { "name": "nova", "onScreen": true, "position": "left" },
-        { "name": "chip", "onScreen": true, "position": "right" }
+        {
+          "name": "nova",
+          "onScreen": true,
+          "position": "left"
+        },
+        {
+          "name": "chip",
+          "onScreen": true,
+          "position": "right"
+        }
       ],
-      "durationInFrames": 60,
       "transitionIn": "fade",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "beat-1",
+      "durationInFrames": 178,
       "lines": [
-        { "speaker": "chip", "text": "Wait, why does it die by lunch?!", "expression": "excited" },
-        { "speaker": "nova", "text": "Because everything you do costs power. Shocking, I know.", "expression": "deadpan" }
+        {
+          "speaker": "chip",
+          "text": "Wait, why does it die by lunch?!",
+          "expression": "excited"
+        },
+        {
+          "speaker": "nova",
+          "text": "Because everything you do costs power. Shocking, I know.",
+          "expression": "deadpan"
+        }
       ],
       "visual": {
         "mode": "dialogue",
-        "shot": "reverse-shot"
+        "shot": "reverse-shot",
+        "backgroundTreatment": "still"
       },
       "characters": [
-        { "name": "nova", "onScreen": true, "position": "left" },
-        { "name": "chip", "onScreen": true, "position": "right" }
+        {
+          "name": "nova",
+          "onScreen": true,
+          "position": "left"
+        },
+        {
+          "name": "chip",
+          "onScreen": true,
+          "position": "right"
+        }
       ],
-      "durationInFrames": 180,
       "transitionIn": "cut",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "beat-2",
+      "durationInFrames": 110,
       "lines": [
-        { "speaker": "nova", "text": "Screen brightness and 5G are the two biggest drains.", "expression": "neutral" }
+        {
+          "speaker": "nova",
+          "text": "Screen brightness and 5G are the two biggest drains.",
+          "expression": "neutral"
+        }
       ],
       "visual": {
         "mode": "dialogue",
-        "shot": "two-shot"
+        "shot": "two-shot",
+        "backgroundTreatment": "still"
       },
       "characters": [
-        { "name": "nova", "onScreen": true, "position": "left" },
-        { "name": "chip", "onScreen": true, "position": "right" }
+        {
+          "name": "nova",
+          "onScreen": true,
+          "position": "left"
+        },
+        {
+          "name": "chip",
+          "onScreen": true,
+          "position": "right"
+        }
       ],
-      "durationInFrames": 180,
       "transitionIn": "cut",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "beat-3",
+      "durationInFrames": 178,
       "lines": [
-        { "speaker": "nova", "text": "And a dozen apps refreshing in the background you forgot you installed.", "expression": "neutral" },
-        { "speaker": "chip", "text": "...I have how many apps open?", "expression": "shocked" }
+        {
+          "speaker": "nova",
+          "text": "And a dozen apps refreshing in the background you forgot you installed.",
+          "expression": "neutral"
+        },
+        {
+          "speaker": "chip",
+          "text": "...I have how many apps open?",
+          "expression": "shocked"
+        }
       ],
       "visual": {
         "mode": "dialogue",
-        "shot": "reverse-shot"
+        "shot": "reverse-shot",
+        "backgroundTreatment": "still"
       },
       "characters": [
-        { "name": "nova", "onScreen": true, "position": "left" },
-        { "name": "chip", "onScreen": true, "position": "right" }
+        {
+          "name": "nova",
+          "onScreen": true,
+          "position": "left"
+        },
+        {
+          "name": "chip",
+          "onScreen": true,
+          "position": "right"
+        }
       ],
-      "durationInFrames": 180,
       "transitionIn": "cut",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "beat-4",
+      "durationInFrames": 146,
       "lines": [
-        { "speaker": "chip", "text": "So it's not just that my phone is old?", "expression": "hopeful" },
-        { "speaker": "nova", "text": "It's also that. But sure, blame the apps.", "expression": "smug" }
+        {
+          "speaker": "chip",
+          "text": "So it's not just that my phone is old?",
+          "expression": "hopeful"
+        },
+        {
+          "speaker": "nova",
+          "text": "It's also that. But sure, blame the apps.",
+          "expression": "smug"
+        }
       ],
       "visual": {
         "mode": "dialogue",
-        "shot": "reaction"
+        "shot": "reaction",
+        "backgroundTreatment": "still"
       },
       "characters": [
-        { "name": "nova", "onScreen": true, "position": "left" },
-        { "name": "chip", "onScreen": true, "position": "right" }
+        {
+          "name": "nova",
+          "onScreen": true,
+          "position": "left"
+        },
+        {
+          "name": "chip",
+          "onScreen": true,
+          "position": "right"
+        }
       ],
-      "durationInFrames": 180,
       "transitionIn": "cut",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "takeaway",
+      "durationInFrames": 110,
       "lines": [
-        { "speaker": "nova", "text": "Dim your screen, close the zombie apps. That's the whole fix.", "expression": "neutral" }
+        {
+          "speaker": "nova",
+          "text": "Dim your screen, close the zombie apps. That's the whole fix.",
+          "expression": "neutral"
+        }
       ],
       "visual": {
         "mode": "dialogue",
-        "shot": "two-shot"
+        "shot": "two-shot",
+        "backgroundTreatment": "still"
       },
       "characters": [
-        { "name": "nova", "onScreen": true, "position": "left" },
-        { "name": "chip", "onScreen": true, "position": "right" }
+        {
+          "name": "nova",
+          "onScreen": true,
+          "position": "left"
+        },
+        {
+          "name": "chip",
+          "onScreen": true,
+          "position": "right"
+        }
       ],
-      "durationInFrames": 120,
       "transitionIn": "fade",
-      "transitionOut": "fade"
+      "transitionOut": "fade",
+      "ctaEndCard": false,
+      "sfx": []
     }
   ]
 }

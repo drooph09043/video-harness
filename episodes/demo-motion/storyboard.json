@@ -12,69 +12,93 @@
   "scenes": [
     {
       "id": "hook",
+      "durationInFrames": 95,
       "narration": "10 rupees a day doesn't sound like much. Does it?",
       "visual": {
         "mode": "motion",
-        "template": "kinetic-title"
+        "template": "kinetic-title",
+        "backgroundTreatment": "still"
       },
-      "durationInFrames": 60,
+      "characters": [],
       "transitionIn": "fade",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "beat-1",
+      "durationInFrames": 76,
       "narration": "But compound interest doesn't care about 'much'.",
       "visual": {
         "mode": "motion",
-        "template": "icon-stack"
+        "template": "icon-stack",
+        "backgroundTreatment": "still"
       },
-      "durationInFrames": 180,
+      "characters": [],
       "transitionIn": "cut",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "beat-2",
+      "durationInFrames": 105,
       "narration": "It cares about time. Start earlier, and you need less of it.",
       "visual": {
         "mode": "motion",
-        "template": "icon-stack"
+        "template": "icon-stack",
+        "backgroundTreatment": "still"
       },
-      "durationInFrames": 180,
+      "characters": [],
       "transitionIn": "cut",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "beat-3",
+      "durationInFrames": 145,
       "narration": "10 rupees a day for 30 years at 10 percent becomes over 22 lakh.",
       "visual": {
         "mode": "motion",
-        "template": "lower-third"
+        "template": "lower-third",
+        "backgroundTreatment": "still"
       },
-      "durationInFrames": 180,
+      "characters": [],
       "transitionIn": "slide",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "beat-4",
+      "durationInFrames": 96,
       "narration": "Wait one more decade and that number almost triples.",
       "visual": {
         "mode": "motion",
-        "template": "icon-stack"
+        "template": "icon-stack",
+        "backgroundTreatment": "still"
       },
-      "durationInFrames": 180,
+      "characters": [],
       "transitionIn": "cut",
-      "transitionOut": "cut"
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
     },
     {
       "id": "takeaway",
+      "durationInFrames": 100,
       "narration": "Start today. Time is the one thing you can't buy back.",
       "visual": {
         "mode": "motion",
-        "template": "title-card"
+        "template": "title-card",
+        "backgroundTreatment": "still"
       },
-      "durationInFrames": 120,
+      "characters": [],
       "transitionIn": "fade",
-      "transitionOut": "fade"
+      "transitionOut": "fade",
+      "ctaEndCard": false,
+      "sfx": []
     }
   ]
 }
