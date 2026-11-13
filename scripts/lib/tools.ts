@@ -57,3 +57,8 @@ export const checkTts = (): ToolCheck & { engine: TtsEngine } => {
     engine: "none",
   };
 };
+
+export const checkFreesound = (): ToolCheck =>
+  process.env.FREESOUND_API_KEY
+    ? { ok: true, message: "Freesound API key found" }
+    : { ok: false, message: "FREESOUND_API_KEY not set in .env — see README.md" };
