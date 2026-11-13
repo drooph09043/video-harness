@@ -74,8 +74,7 @@ New `scripts/lib/freesound.ts`:
 
 ### Loudness normalization
 
-- `scripts/lib/audio.ts`: `normalizeLoudness(file: string, targetLufs = -14): void` using `ffmpeg -af loudnorm=I=-14`.
-- Called at the end of each scene's synthesis loop in `tts.ts`, right after the Kokoro/ElevenLabs write and before the `wavSeconds` duration read (normalization can change length negligibly but duration must be measured post-normalization).
+**Correction found during planning:** `scripts/commands/render.ts` already applies a final-mix `ffmpeg loudnorm=I=-14:TP=-1:LRA=11` pass (`applyLoudnorm`) to every rendered MP4, gated on the output actually having an audio stream. This already satisfies CLAUDE.md's -14 LUFS rule at the deliverable level — no new normalization work is needed here. `scripts/lib/audio.ts` is still needed, but only for trimming/looping a sourced music track to fit the episode's total duration (see `music.ts` below), not for loudness.
 
 ## Part 3 — Wiring and validation
 
