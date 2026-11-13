@@ -96,6 +96,38 @@ describe("searchSound", () => {
       searchSound("x", { apiKey: "bad", fetchFn: fetchFn as unknown as typeof fetch }),
     ).rejects.toThrow(/401/);
   });
+
+  it("skips results missing the preview-hq-mp3 URL", async () => {
+    const fakeResponse = {
+      results: [
+        {
+          id: 1,
+          name: "good sound",
+          username: "alice",
+          license: "https://creativecommons.org/publicdomain/zero/1.0/",
+          previews: { "preview-hq-mp3": "https://example.com/1.mp3" },
+          duration: 4.2,
+        },
+        {
+          id: 2,
+          name: "missing preview",
+          username: "bob",
+          license: "https://creativecommons.org/publicdomain/zero/1.0/",
+          previews: { "preview-lq-mp3": "https://example.com/2-lq.mp3" },
+          duration: 3.1,
+        },
+      ],
+    };
+    const fetchFn = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => fakeResponse,
+    });
+
+    const results = await searchSound("test", { apiKey: "test-key", fetchFn: fetchFn as unknown as typeof fetch });
+
+    expect(results).toHaveLength(1);
+    expect(results[0].id).toBe(1);
+  });
 });
 
 describe("downloadSound", () => {

@@ -58,6 +58,8 @@ export const searchSound = async (
     const license = classifyLicense(raw.license);
     if (!license) continue;
     if (opts.maxDurationSec !== undefined && raw.duration > opts.maxDurationSec) continue;
+    const previewUrl = raw.previews["preview-hq-mp3"];
+    if (!previewUrl) continue;
     out.push(toResult(raw, license));
   }
   return out;
