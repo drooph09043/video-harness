@@ -12,14 +12,19 @@ export type RuleContext = {
   fps: number;
   /** Absolute path to the episode's lipsync output dir (lipsync json per scene+character). */
   lipsyncDir: string;
+  captionsDir: string;
   brandLegalDisclaimers: string[];
-  musicLicenses: Record<string, { commercialUseAllowed: boolean }>;
+  musicLicenses: Record<string, { commercialUseAllowed: boolean; attributionRequired: boolean }>;
+  sfxLicenses: Record<string, { commercialUseAllowed: boolean; attributionRequired: boolean }>;
+  attributionsText: string;
 };
 
 const fileExists = (p: string) => fs.existsSync(p);
 
 function checkDuration(episode: Episode, ctx: RuleContext, errors: string[]) {
-  const known = episode.scenes.every((s) => s.durationInFrames !== undefined);
+  const known =
+    episode.scenes.length > 0 &&
+    episode.scenes.every((s) => s.durationInFrames !== undefined);
   if (!known) return;
 
   const totalSeconds =
@@ -129,6 +134,56 @@ function checkAssetsExist(
   }
 }
 
+function checkCaptionsExist(episode: Episode, ctx: RuleContext, errors: string[]) {
+  if (!episode.captions) return;
+  const wordsPath = path.join(ctx.captionsDir, "words.json");
+  if (!fileExists(wordsPath)) {
+    errors.push("captions are enabled but captions/words.json does not exist — run `captions`");
+    return;
+  }
+  const words = JSON.parse(fs.readFileSync(wordsPath, "utf8")) as Record<string, unknown[]>;
+  for (const scene of episode.scenes) {
+    const hasSpeech = Boolean(scene.narration) || Boolean(scene.lines?.length);
+    if (hasSpeech && !words[scene.id]) {
+      errors.push(`scene "${scene.id}": captions enabled but no caption words for this scene`);
+    }
+  }
+}
+
+function sfxAssetName(src: string): string {
+  return path.basename(path.dirname(src));
+}
+
+function checkSfxAssetsExist(episode: Episode, ctx: RuleContext, errors: string[]) {
+  for (const scene of episode.scenes) {
+    for (const cue of scene.sfx) {
+      if (!cue.src) continue;
+      if (!fileExists(path.join(ctx.projectRoot, cue.src))) {
+        errors.push(`scene "${scene.id}": sfx asset "${cue.src}" does not exist`);
+      }
+    }
+  }
+}
+
+function checkAttribution(episode: Episode, ctx: RuleContext, errors: string[]) {
+  const checkOne = (
+    name: string,
+    licenses: Record<string, { attributionRequired: boolean }>,
+    label: string,
+  ) => {
+    const license = licenses[name];
+    if (license?.attributionRequired && !ctx.attributionsText.includes(name)) {
+      errors.push(`${label} "${name}" requires attribution but is not listed in ATTRIBUTIONS.md`);
+    }
+  };
+  if (episode.music?.track) checkOne(episode.music.track, ctx.musicLicenses, "music track");
+  for (const scene of episode.scenes) {
+    for (const cue of scene.sfx) {
+      if (cue.src) checkOne(sfxAssetName(cue.src), ctx.sfxLicenses, "sfx asset");
+    }
+  }
+}
+
 type BlenderAssetMeta = {
   resolution?: [number, number];
   fps?: number;
@@ -226,6 +281,9 @@ export const validateEpisodeRules = (
   checkDialogueSpeakers(episode, ctx, errors);
   checkLipsync(episode, ctx, errors);
   checkAssetsExist(episode, ctx, errors);
+  checkCaptionsExist(episode, ctx, errors);
+  checkSfxAssetsExist(episode, ctx, errors);
+  checkAttribution(episode, ctx, errors);
   check3dAssets(episode, ctx, errors);
   checkAdRules(episode, ctx, errors, warnings);
 

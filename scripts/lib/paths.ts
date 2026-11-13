@@ -34,3 +34,4 @@ export const manimOutDir = (slug: string) =>
   path.join(projectRoot, "manim", slug);
 export const castJsonPath = () => path.join(projectRoot, "cast", "cast.json");
 export const musicDir = () => path.join(projectRoot, "assets", "music");
+export const sfxDir = () => path.join(projectRoot, "assets", "sfx");

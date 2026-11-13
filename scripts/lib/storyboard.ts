@@ -11,6 +11,7 @@ import {
   brandDir,
   castJsonPath,
   musicDir,
+  sfxDir,
   projectRoot,
   storyboardPath,
 } from "./paths";
@@ -47,23 +48,28 @@ const readDisclaimers = (brand: string): string[] => {
     .map((line) => line.trim().replace(/^-\s*/, ""));
 };
 
-/** Each track lives at /assets/music/<track>/ with a sibling license.json. */
-const readMusicLicenses = (): Record<
-  string,
-  { commercialUseAllowed: boolean }
-> => {
-  const licenses: Record<string, { commercialUseAllowed: boolean }> = {};
-  if (!fs.existsSync(musicDir())) return licenses;
-  for (const track of fs.readdirSync(musicDir())) {
-    const licensePath = path.join(musicDir(), track, "license.json");
+type LicenseInfo = { commercialUseAllowed: boolean; attributionRequired: boolean };
+
+/** Each asset lives at <dir>/<name>/ with a sibling license.json (used for both /assets/music and /assets/sfx). */
+const readLicensesIn = (dir: string): Record<string, LicenseInfo> => {
+  const licenses: Record<string, LicenseInfo> = {};
+  if (!fs.existsSync(dir)) return licenses;
+  for (const name of fs.readdirSync(dir)) {
+    const licensePath = path.join(dir, name, "license.json");
     if (fs.existsSync(licensePath)) {
       const license = JSON.parse(fs.readFileSync(licensePath, "utf8"));
-      licenses[track] = {
+      licenses[name] = {
         commercialUseAllowed: Boolean(license.commercialUseAllowed),
+        attributionRequired: Boolean(license.attributionRequired),
       };
     }
   }
   return licenses;
+};
+
+const readAttributionsText = (): string => {
+  const attributionsPath = path.join(projectRoot, "ATTRIBUTIONS.md");
+  return fs.existsSync(attributionsPath) ? fs.readFileSync(attributionsPath, "utf8") : "";
 };
 
 export const buildRuleContext = (slug: string, brand: string): RuleContext => ({
@@ -71,8 +77,11 @@ export const buildRuleContext = (slug: string, brand: string): RuleContext => ({
   cast: readCast(),
   fps: 30,
   lipsyncDir: path.join(projectRoot, "episodes", slug, "lipsync"),
+  captionsDir: path.join(projectRoot, "episodes", slug, "captions"),
   brandLegalDisclaimers: readDisclaimers(brand),
-  musicLicenses: readMusicLicenses(),
+  musicLicenses: readLicensesIn(musicDir()),
+  sfxLicenses: readLicensesIn(sfxDir()),
+  attributionsText: readAttributionsText(),
 });
 
 export type ValidateResult = {
