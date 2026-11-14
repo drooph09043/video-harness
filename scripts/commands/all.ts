@@ -47,6 +47,11 @@ export const all = async (slug: string): Promise<boolean> => {
     }
   }
 
+  if (!validate(slug)) {
+    console.log(`all ${slug}: FAILED at post-pipeline validate`);
+    return false;
+  }
+
   if (!(await render(slug))) {
     console.log(`all ${slug}: FAILED at render`);
     return false;

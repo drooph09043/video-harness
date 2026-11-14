@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { validateEpisodeRules, type RuleContext } from "./rules";
 import type { Episode } from "./episode";
@@ -8,6 +11,10 @@ const baseCtx: RuleContext = {
   fps: 30,
   lipsyncDir: "/project/episodes/x/lipsync",
   captionsDir: "/project/episodes/x/captions",
+  // Intentionally a nonexistent path, same as the other fake dirs above: most tests rely on
+  // `fileExists` returning false for paths that aren't really on disk. Tests that need to
+  // simulate "tts has already run" create a real temp dir and override this field.
+  audioDir: "/project/episodes/x/audio",
   brandLegalDisclaimers: [],
   musicLicenses: {},
   sfxLicenses: {},
@@ -35,24 +42,46 @@ describe("checkCaptionsExist", () => {
     expect(errors).toEqual([]);
   });
 
-  it("errors when captions are enabled but words.json is missing", () => {
-    const episode = baseEpisode({
-      captions: true,
-      scenes: [
-        {
-          id: "s1",
-          narration: "hi",
-          visual: { mode: "text", background: "solid" },
-          characters: [],
-          sfx: [],
-          transitionIn: "cut",
-          transitionOut: "cut",
-          ctaEndCard: false,
-        } as unknown as Episode["scenes"][number],
-      ],
-    });
+  const narrationScene = {
+    id: "s1",
+    narration: "hi",
+    visual: { mode: "text", background: "solid" },
+    characters: [],
+    sfx: [],
+    transitionIn: "cut",
+    transitionOut: "cut",
+    ctaEndCard: false,
+  } as unknown as Episode["scenes"][number];
+
+  it("is skipped when no narration audio exists yet (fresh episode, tts hasn't run)", () => {
+    // baseCtx.audioDir doesn't exist on disk, same as a freshly `new`'d episode or a fresh
+    // clone before `tts` has ever run. The rule must not fire in that case.
+    const episode = baseEpisode({ captions: true, scenes: [narrationScene] });
     const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors).toEqual([]);
+  });
+
+  it("errors when captions are enabled, narration audio exists, but words.json is missing", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-audio-"));
+    fs.writeFileSync(path.join(tmpDir, "s1.wav"), "fake audio");
+    const episode = baseEpisode({ captions: true, scenes: [narrationScene] });
+    const ctx: RuleContext = { ...baseCtx, audioDir: tmpDir };
+    const { errors } = validateEpisodeRules(episode, ctx);
     expect(errors.some((e) => e.includes("captions/words.json"))).toBe(true);
+  });
+
+  it("errors cleanly when captions/words.json exists but is corrupt", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-audio-"));
+    fs.writeFileSync(path.join(tmpDir, "s1.wav"), "fake audio");
+    const captionsTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-captions-"));
+    fs.writeFileSync(path.join(captionsTmpDir, "words.json"), "{ not valid json");
+    const episode = baseEpisode({ captions: true, scenes: [narrationScene] });
+    const ctx: RuleContext = { ...baseCtx, audioDir: tmpDir, captionsDir: captionsTmpDir };
+    expect(() => validateEpisodeRules(episode, ctx)).not.toThrow();
+    const { errors } = validateEpisodeRules(episode, ctx);
+    expect(
+      errors.some((e) => e.includes("captions/words.json exists but could not be parsed")),
+    ).toBe(true);
   });
 });
 

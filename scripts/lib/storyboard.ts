@@ -78,6 +78,7 @@ export const buildRuleContext = (slug: string, brand: string): RuleContext => ({
   fps: 30,
   lipsyncDir: path.join(projectRoot, "episodes", slug, "lipsync"),
   captionsDir: path.join(projectRoot, "episodes", slug, "captions"),
+  audioDir: path.join(projectRoot, "episodes", slug, "audio"),
   brandLegalDisclaimers: readDisclaimers(brand),
   musicLicenses: readLicensesIn(musicDir()),
   sfxLicenses: readLicensesIn(sfxDir()),

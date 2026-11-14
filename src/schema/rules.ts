@@ -13,6 +13,7 @@ export type RuleContext = {
   /** Absolute path to the episode's lipsync output dir (lipsync json per scene+character). */
   lipsyncDir: string;
   captionsDir: string;
+  audioDir: string;
   brandLegalDisclaimers: string[];
   musicLicenses: Record<string, { commercialUseAllowed: boolean; attributionRequired: boolean }>;
   sfxLicenses: Record<string, { commercialUseAllowed: boolean; attributionRequired: boolean }>;
@@ -148,12 +149,23 @@ function checkAssetsExist(
 
 function checkCaptionsExist(episode: Episode, ctx: RuleContext, errors: string[]) {
   if (!episode.captions) return;
+  // Before `tts` has ever run, there's no narration audio to caption yet — expecting
+  // captions/words.json to exist at this point would be premature, not a real problem.
+  // `audioDir` is gitignored and won't exist at all on a fresh clone or a freshly `new`'d
+  // episode, so guard on that rather than erroring.
+  if (!fileExists(ctx.audioDir) || fs.readdirSync(ctx.audioDir).length === 0) return;
   const wordsPath = path.join(ctx.captionsDir, "words.json");
   if (!fileExists(wordsPath)) {
     errors.push("captions are enabled but captions/words.json does not exist — run `captions`");
     return;
   }
-  const words = JSON.parse(fs.readFileSync(wordsPath, "utf8")) as Record<string, unknown[]>;
+  let words: Record<string, unknown[]>;
+  try {
+    words = JSON.parse(fs.readFileSync(wordsPath, "utf8")) as Record<string, unknown[]>;
+  } catch (err) {
+    errors.push(`captions/words.json exists but could not be parsed: ${(err as Error).message}`);
+    return;
+  }
   for (const scene of episode.scenes) {
     const hasSpeech = Boolean(scene.narration) || Boolean(scene.lines?.length);
     if (hasSpeech && !words[scene.id]) {
