@@ -97,7 +97,13 @@ export const music = async (slug: string): Promise<boolean> => {
       return false;
     }
     const fittedFile = path.join(assetDir, `${best.id}.mp3`);
-    fitToDuration(rawFile, totalSeconds, fittedFile);
+    try {
+      fitToDuration(rawFile, totalSeconds, fittedFile);
+    } catch (err) {
+      fs.rmSync(rawFile, { force: true });
+      console.log(`music ${slug}: FAILED fitting duration — ${(err as Error).message}`);
+      return false;
+    }
     fs.unlinkSync(rawFile);
     writeLicense(assetDir, best);
     appendAttribution(assetName, best);
