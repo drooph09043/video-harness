@@ -15,11 +15,11 @@
   "scenes": [
     {
       "id": "hook",
-      "durationInFrames": 70,
+      "durationInFrames": 41,
       "lines": [
         {
           "speaker": "nova",
-          "text": "Your battery hates you. Specifically.",
+          "text": "Your battery hates you.",
           "expression": "smug"
         }
       ],
@@ -84,11 +84,21 @@
     },
     {
       "id": "beat-2",
-      "durationInFrames": 110,
+      "durationInFrames": 352,
       "lines": [
         {
           "speaker": "nova",
           "text": "Screen brightness and 5G are the two biggest drains.",
+          "expression": "neutral"
+        },
+        {
+          "speaker": "chip",
+          "text": "Why does 5G drain it so much?",
+          "expression": "curious"
+        },
+        {
+          "speaker": "nova",
+          "text": "Stronger signal, constant handshakes with the tower. More power, every second.",
           "expression": "neutral"
         }
       ],
@@ -153,7 +163,7 @@
     },
     {
       "id": "beat-4",
-      "durationInFrames": 146,
+      "durationInFrames": 229,
       "lines": [
         {
           "speaker": "chip",
@@ -162,7 +172,7 @@
         },
         {
           "speaker": "nova",
-          "text": "It's also that. But sure, blame the apps.",
+          "text": "It's also that. Old batteries hold less charge each year. But sure, blame the apps.",
           "expression": "smug"
         }
       ],
