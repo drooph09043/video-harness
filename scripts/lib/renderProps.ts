@@ -134,7 +134,7 @@ export const sfxPathsFor = (episode: Episode): Record<string, ResolvedSfxCue[]> 
 };
 
 export const musicPathFor = (episode: Episode): string | undefined => {
-  if (!episode.music) return undefined;
+  if (!episode.music?.track) return undefined;
   const dir = path.join(musicDir(), episode.music.track);
   if (!fs.existsSync(dir)) return undefined;
   const file = fs.readdirSync(dir).find((f) => !f.endsWith(".json"));

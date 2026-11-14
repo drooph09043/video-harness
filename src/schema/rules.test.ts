@@ -210,3 +210,78 @@ describe("checkAttribution", () => {
     expect(errors).toEqual([]);
   });
 });
+
+describe("checkAdRules", () => {
+  const adStubScene = (id: string, overrides: Partial<Episode["scenes"][number]> = {}) =>
+    ({
+      id,
+      narration: "hi",
+      visual: { mode: "text", background: "solid" },
+      characters: [],
+      sfx: [],
+      transitionIn: "cut",
+      transitionOut: "cut",
+      ctaEndCard: false,
+      durationInFrames: 60,
+      cuts: [6],
+      ...overrides,
+    }) as unknown as Episode["scenes"][number];
+
+  const baseAd = {
+    product: "Widget",
+    audience: "everyone",
+    keyMessage: "buy it",
+    ctaText: "Buy now",
+    cutLengths: [6],
+    hookVariants: [adStubScene("hook-a"), adStubScene("hook-b")],
+    disclaimers: [],
+    claims: [],
+  } as unknown as Episode["ad"];
+
+  it("errors with a 'not sourced yet' message when an ad's music brief has no track", () => {
+    const episode = baseEpisode({
+      kind: "ad",
+      music: { brief: "chill lofi", volume: 0.3 } as unknown as Episode["music"],
+      scenes: [adStubScene("body-6", { ctaEndCard: true })],
+      ad: baseAd,
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(
+      errors.some(
+        (e) => e.includes("chill lofi") && e.includes("has not been sourced yet"),
+      ),
+    ).toBe(true);
+    expect(errors.some((e) => e.includes("is not licensed for commercial use"))).toBe(false);
+  });
+
+  it("errors with a licensing message once the track is sourced but not commercially licensed", () => {
+    const episode = baseEpisode({
+      kind: "ad",
+      music: { brief: "chill lofi", volume: 0.3, track: "chill-lofi-beat" },
+      scenes: [adStubScene("body-6", { ctaEndCard: true })],
+      ad: baseAd,
+    });
+    const ctx: RuleContext = {
+      ...baseCtx,
+      musicLicenses: { "chill-lofi-beat": { commercialUseAllowed: false, attributionRequired: false } },
+    };
+    const { errors } = validateEpisodeRules(episode, ctx);
+    expect(errors.some((e) => e.includes("chill-lofi-beat") && e.includes("not licensed"))).toBe(true);
+    expect(errors.some((e) => e.includes("has not been sourced yet"))).toBe(false);
+  });
+
+  it("passes once the track is sourced and commercially licensed", () => {
+    const episode = baseEpisode({
+      kind: "ad",
+      music: { brief: "chill lofi", volume: 0.3, track: "chill-lofi-beat" },
+      scenes: [adStubScene("body-6", { ctaEndCard: true })],
+      ad: baseAd,
+    });
+    const ctx: RuleContext = {
+      ...baseCtx,
+      musicLicenses: { "chill-lofi-beat": { commercialUseAllowed: true, attributionRequired: false } },
+    };
+    const { errors } = validateEpisodeRules(episode, ctx);
+    expect(errors.some((e) => e.includes("licensed") || e.includes("sourced"))).toBe(false);
+  });
+});

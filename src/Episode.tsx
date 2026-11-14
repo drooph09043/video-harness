@@ -160,6 +160,7 @@ const placeholderEpisode: EpisodeData = {
       onScreenText: "Open with `npm run reel -- new <slug>`",
       visual: { mode: "text", background: "solid" },
       characters: [],
+      sfx: [],
       transitionIn: "cut",
       transitionOut: "cut",
       ctaEndCard: false,

@@ -264,8 +264,12 @@ function checkAdRules(
     }
   }
 
-  if (
-    episode.music &&
+  if (episode.music && !episode.music.track) {
+    errors.push(
+      `music brief "${episode.music.brief}" has not been sourced yet — run \`music\` before this ad can validate`,
+    );
+  } else if (
+    episode.music?.track &&
     !ctx.musicLicenses[episode.music.track]?.commercialUseAllowed
   ) {
     errors.push(
