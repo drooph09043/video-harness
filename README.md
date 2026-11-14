@@ -50,6 +50,10 @@ npx remotion render
 npm run reel -- <subcommand>
 ```
 
+## Known limitations
+
+- **Ad hook variants have no synthesized narration.** `scripts/commands/tts.ts` only loops over `episode.scenes`, never `episode.ad.hookVariants` — so for `kind: "ad"` episodes, none of the 2-4 hook variants' `narration` text is ever synthesized by the `tts` pipeline step, in any run. This is a pre-existing architectural gap (predates the audio pipeline upgrade), not a regression from it. Fixing it is nontrivial enough to need its own task/spec — each hook variant is effectively a separate take that would need its own audio file and its own `durationInFrames` sync, which changes the shape of `tts.ts`'s scene-iteration loop and `audioPathsFor`'s lookup, not just a parameter tweak. Left untouched here; flagging for a future pass.
+
 ## Docs
 
 - Remotion fundamentals: https://www.remotion.dev/docs/the-fundamentals
