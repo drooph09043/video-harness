@@ -3,6 +3,8 @@ description: Generate a sound effect via the ElevenLabs MCP into /assets/sfx/ wi
 argument-hint: <description>
 ---
 
+As of the audio pipeline upgrade, `npm run reel -- sfx <slug>` sources free CC0/CC-BY audio from Freesound automatically and runs inside `all`. Use this command only if you specifically want an ElevenLabs-generated asset instead.
+
 Description: $ARGUMENTS
 
 1. Generate the sound effect via the ElevenLabs MCP.

@@ -13,9 +13,12 @@ Production harness for short-form video (content reels + ads), built as code wit
 | Blender | ❌ not installed | pre-rendering heavy 3D assets | `winget install BlenderFoundation.Blender` |
 | Manim | ❌ not usable (a stray/broken `manim` package is on this machine — `import manim` succeeds but `from manim import Scene` fails) | `diagram` scenes | `pip install --force-reinstall manim` (also needs a LaTeX distro for math: `winget install MiKTeX.MiKTeX`) |
 | Rhubarb Lip Sync | ✅ installed, project-local at `tools/rhubarb/rhubarb.exe` (not on `PATH`) | mouth shapes for `character`/`dialogue` scenes | Downloaded `Rhubarb-Lip-Sync-1.14.0-Windows.zip` from the [releases page](https://github.com/DanielSWolf/rhubarb-lip-sync/releases) and extracted it into `tools/rhubarb/` — `checkRhubarb()` resolves it via `rhubarbBinary()` without needing `PATH` |
-| faster-whisper | ✅ installed | word-timed captions | `pip install faster-whisper` (the `small` model, ~500MB, downloads automatically on first use) |
+| faster-whisper | ✅ installed | word-timed captions | `pip install faster-whisper "av<14"` (the `small` model, ~500MB, downloads automatically on first use) — see the `av` version note below |
 | Kokoro TTS | ✅ installed, project-local at `/assets/tts/` | narration/dialogue voices without an API key | `pip install -U kokoro-onnx`, then downloaded `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the [kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases) into `/assets/tts/` |
 | ElevenLabs (optional, higher quality) | optional | narration/dialogue voices | API key only — set `ELEVENLABS_API_KEY` in `.env` |
+| Freesound API | ✅ key present in `.env` | scripted `sfx`/`music` sourcing (CC0/CC-BY only) | Free signup at [freesound.org/apiv2/apply](https://freesound.org/apiv2/apply/), then set `FREESOUND_API_KEY` in `.env` |
+
+> **`av`/`faster-whisper` version note:** a plain `pip install faster-whisper` resolves a newer `av` package that is incompatible with faster-whisper 1.2.1 — real transcription breaks (silently: `import faster_whisper` still succeeds, so the failure only shows up when `captions` actually runs). If you hit this, run `pip install "av<14"` to pin a compatible version.
 
 Until a tool is installed, the pipeline CLI steps that depend on it (`manim`, `lipsync`, `captions`, Kokoro-based `tts`) are marked optional and will tell you what's missing instead of failing silently.
 

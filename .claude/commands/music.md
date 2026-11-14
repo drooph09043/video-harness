@@ -3,6 +3,8 @@ description: Generate a music bed via the ElevenLabs MCP into /assets/music/ wit
 argument-hint: <mood> <seconds>
 ---
 
+As of the audio pipeline upgrade, `npm run reel -- music <slug>` sources free CC0/CC-BY audio from Freesound automatically and runs inside `all`. Use this command only if you specifically want an ElevenLabs-generated asset instead.
+
 Mood and length: $ARGUMENTS
 
 1. Generate a music bed matching the mood, at the given length, via the ElevenLabs MCP.
