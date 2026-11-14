@@ -49,12 +49,17 @@ type LoudnormStats = {
   target_offset: string;
 };
 
+type LoudnormMeasurement = { ok: true; stats: LoudnormStats } | { ok: false; error: string };
+
 /**
  * Pass 1 of two-pass loudnorm: measure-only, no output file (`-f null -`). ffmpeg's loudnorm
  * filter writes its stats as JSON on stderr regardless of the process exit code, so we parse
  * `result.stderr` even though a `-f null` run is expected to exit 0.
+ *
+ * Returns the raw ffmpeg stderr tail as `error` on failure, so callers can report *why*
+ * measurement failed instead of a bare "no stats".
  */
-const measureLoudness = (file: string): LoudnormStats | null => {
+const measureLoudness = (file: string): LoudnormMeasurement => {
   const result = run("ffmpeg", [
     "-i",
     file,
@@ -65,11 +70,16 @@ const measureLoudness = (file: string): LoudnormStats | null => {
     "-",
   ]);
   const match = result.stderr.match(/\{[\s\S]*\}/);
-  if (!match) return null;
+  if (!match) {
+    return {
+      ok: false,
+      error: `loudness measurement produced no stats — ffmpeg stderr: ${result.stderr.trim().slice(-500)}`,
+    };
+  }
   try {
-    return JSON.parse(match[0]) as LoudnormStats;
-  } catch {
-    return null;
+    return { ok: true, stats: JSON.parse(match[0]) as LoudnormStats };
+  } catch (err) {
+    return { ok: false, error: `loudness measurement stats could not be parsed: ${(err as Error).message}` };
   }
 };
 
@@ -81,12 +91,16 @@ const measureLoudness = (file: string): LoudnormStats | null => {
  * two-pass form measures real loudness/true-peak/LRA stats first, then applies `linear=true`
  * correction using those measured values, which ffmpeg's docs recommend for this accuracy
  * problem. No-op when the render has no audio track yet (tts hasn't run).
+ *
+ * Returns `null` on success, or a human-readable reason string on failure (so callers can
+ * log *why* loudnorm failed instead of a bare "FAILED loudnorm").
  */
-const applyLoudnorm = (file: string): boolean => {
-  if (!hasAudioStream(file)) return true;
+const applyLoudnorm = (file: string): string | null => {
+  if (!hasAudioStream(file)) return null;
 
-  const stats = measureLoudness(file);
-  if (!stats) return false;
+  const measurement = measureLoudness(file);
+  if (!measurement.ok) return measurement.error;
+  const stats = measurement.stats;
 
   const tmp = `${file}.loudnorm.mp4`;
   const result = run("ffmpeg", [
@@ -99,9 +113,11 @@ const applyLoudnorm = (file: string): boolean => {
     "copy",
     tmp,
   ]);
-  if (!result.ok) return false;
+  if (!result.ok) {
+    return `ffmpeg loudnorm apply pass failed — ffmpeg stderr: ${result.stderr.trim().slice(-500)}`;
+  }
   fs.renameSync(tmp, file);
-  return true;
+  return null;
 };
 
 const verify = (
@@ -110,6 +126,7 @@ const verify = (
   expectedHeight: number,
   expectedFps: number,
   expectedSeconds: number,
+  expectAudio: boolean,
 ): string[] => {
   const problems: string[] = [];
   const [w, h] = ffprobeValue(file, [
@@ -144,6 +161,9 @@ const verify = (
     problems.push(
       `duration ${duration.toFixed(1)}s, expected ~${expectedSeconds.toFixed(1)}s`,
     );
+  }
+  if (expectAudio && !hasAudioStream(file)) {
+    problems.push("no audio stream, expected narration audio");
   }
   return problems;
 };
@@ -197,6 +217,7 @@ export const render = async (slug: string): Promise<boolean> => {
       scenes.reduce((sum, scene) => sum + (scene.durationInFrames ?? 90), 0) /
       30;
     const { width, height } = FORMATS[target.ratio];
+    const expectAudio = Object.keys(props.audioPaths ?? {}).length > 0;
 
     const propsFile = writePropsFile(
       slug,
@@ -216,14 +237,15 @@ export const render = async (slug: string): Promise<boolean> => {
       return false;
     }
 
-    if (!applyLoudnorm(outFile)) {
+    const loudnormError = applyLoudnorm(outFile);
+    if (loudnormError) {
       console.log(
-        `render ${slug}: FAILED loudnorm on ${path.basename(outFile)}`,
+        `render ${slug}: FAILED loudnorm on ${path.basename(outFile)} — ${loudnormError}`,
       );
       return false;
     }
 
-    const problems = verify(outFile, width, height, 30, expectedSeconds);
+    const problems = verify(outFile, width, height, 30, expectedSeconds, expectAudio);
     if (problems.length) {
       console.log(
         `render ${slug}: ${path.basename(outFile)} VERIFY FAILED — ${problems.join("; ")}`,
