@@ -60,6 +60,18 @@ function checkDuration(episode: Episode, ctx: RuleContext, errors: string[]) {
 }
 
 function checkHook(episode: Episode, errors: string[]) {
+  // Ad episodes have no intro "hook" in `scenes[0]` — `scenes[0]` there is just the first
+  // body scene for whatever cut length. The real hook is one of `ad.hookVariants`, each of
+  // which gets prepended to every cut at render time (see Episode.tsx's selectScenes).
+  if (episode.kind === "ad" && episode.ad) {
+    for (const hook of episode.ad.hookVariants) {
+      if (hook.durationInFrames !== undefined && hook.durationInFrames > 60) {
+        errors.push(`hook variant "${hook.id}" runs past frame 60`);
+      }
+    }
+    return;
+  }
+
   const hook = episode.scenes[0];
   if (hook?.durationInFrames !== undefined && hook.durationInFrames > 60) {
     errors.push(`hook scene "${hook.id}" runs past frame 60`);

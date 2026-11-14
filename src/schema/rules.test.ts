@@ -56,6 +56,78 @@ describe("checkCaptionsExist", () => {
   });
 });
 
+describe("checkHook", () => {
+  const stubScene = (id: string, durationInFrames: number) =>
+    ({
+      id,
+      durationInFrames,
+      narration: "hi",
+      visual: { mode: "text", background: "solid" },
+      characters: [],
+      sfx: [],
+      transitionIn: "cut",
+      transitionOut: "cut",
+      ctaEndCard: false,
+    }) as unknown as Episode["scenes"][number];
+
+  it("errors on an ad episode whose hook variant runs past frame 60, checking ad.hookVariants rather than scenes[0]", () => {
+    const episode = baseEpisode({
+      kind: "ad",
+      scenes: [stubScene("body-6", 40)],
+      ad: {
+        product: "Widget",
+        audience: "everyone",
+        keyMessage: "buy it",
+        ctaText: "Buy now",
+        cutLengths: [],
+        hookVariants: [stubScene("hook-a", 70), stubScene("hook-b", 50)],
+        disclaimers: [],
+        claims: [],
+      } as unknown as Episode["ad"],
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes('hook variant "hook-a" runs past frame 60'))).toBe(true);
+    expect(errors.some((e) => e.includes("hook-b"))).toBe(false);
+    // scenes[0] ("body-6", 40 frames) must not be checked as if it were the hook.
+    expect(errors.some((e) => e.includes("body-6"))).toBe(false);
+  });
+
+  it("passes an ad episode when every hook variant is at or under 60 frames", () => {
+    const episode = baseEpisode({
+      kind: "ad",
+      scenes: [stubScene("body-6", 200)],
+      ad: {
+        product: "Widget",
+        audience: "everyone",
+        keyMessage: "buy it",
+        ctaText: "Buy now",
+        cutLengths: [],
+        hookVariants: [stubScene("hook-a", 60), stubScene("hook-b", 45)],
+        disclaimers: [],
+        claims: [],
+      } as unknown as Episode["ad"],
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("hook"))).toBe(false);
+  });
+
+  it("keeps the existing content-episode behavior: checks scenes[0], not any ad field", () => {
+    const tooLong = baseEpisode({
+      kind: "content",
+      scenes: [stubScene("hook", 70), stubScene("beat-1", 100)],
+    });
+    const { errors: tooLongErrors } = validateEpisodeRules(tooLong, baseCtx);
+    expect(tooLongErrors.some((e) => e.includes('hook scene "hook" runs past frame 60'))).toBe(true);
+
+    const fine = baseEpisode({
+      kind: "content",
+      scenes: [stubScene("hook", 60), stubScene("beat-1", 100)],
+    });
+    const { errors: fineErrors } = validateEpisodeRules(fine, baseCtx);
+    expect(fineErrors.some((e) => e.includes("hook"))).toBe(false);
+  });
+});
+
 describe("checkSfxAssetsExist", () => {
   it("errors when a resolved sfx src does not exist on disk", () => {
     const episode = baseEpisode({
