@@ -17,8 +17,8 @@
   "scenes": [
     {
       "id": "hook",
-      "durationInFrames": 126,
-      "narration": "You tap 'Buy Now'. Here's what happens in the next 200 milliseconds.",
+      "durationInFrames": 53,
+      "narration": "Buy now. Then what?",
       "visual": {
         "mode": "motion",
         "template": "kinetic-title",
@@ -32,8 +32,8 @@
     },
     {
       "id": "beat-1",
-      "durationInFrames": 115,
-      "narration": "Your app is the customer. It never walks into the kitchen itself.",
+      "durationInFrames": 198,
+      "narration": "Your app is the customer. It never walks into the kitchen itself. It sends a request and waits for the reply.",
       "visual": {
         "mode": "motion",
         "template": "lower-third",
@@ -64,7 +64,7 @@
     },
     {
       "id": "beat-3",
-      "durationInFrames": 156,
+      "durationInFrames": 155,
       "narration": "GET. POST. PUT. DELETE. Different orders, same waiter, same kitchen door.",
       "visual": {
         "mode": "motion",

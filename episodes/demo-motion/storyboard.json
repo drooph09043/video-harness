@@ -12,8 +12,8 @@
   "scenes": [
     {
       "id": "hook",
-      "durationInFrames": 95,
-      "narration": "10 rupees a day doesn't sound like much. Does it?",
+      "durationInFrames": 48,
+      "narration": "Just 10 rupees a day?",
       "visual": {
         "mode": "motion",
         "template": "kinetic-title",
@@ -42,8 +42,8 @@
     },
     {
       "id": "beat-2",
-      "durationInFrames": 105,
-      "narration": "It cares about time. Start earlier, and you need less of it.",
+      "durationInFrames": 209,
+      "narration": "What matters is time. Start earlier, and you need far less to invest. Compound interest does the heavy lifting.",
       "visual": {
         "mode": "motion",
         "template": "icon-stack",
@@ -57,8 +57,8 @@
     },
     {
       "id": "beat-3",
-      "durationInFrames": 145,
-      "narration": "10 rupees a day for 30 years at 10 percent becomes over 22 lakh.",
+      "durationInFrames": 295,
+      "narration": "Just 10 rupees a day for 30 years at 10 percent annual returns becomes over 22 lakh rupees. That's your money multiplied by compound interest.",
       "visual": {
         "mode": "motion",
         "template": "lower-third",
@@ -72,8 +72,8 @@
     },
     {
       "id": "beat-4",
-      "durationInFrames": 96,
-      "narration": "Wait one more decade and that number almost triples.",
+      "durationInFrames": 232,
+      "narration": "Wait another decade. Just ten more years. And that number almost triples. Time is your most powerful wealth-building tool.",
       "visual": {
         "mode": "motion",
         "template": "icon-stack",
