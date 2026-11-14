@@ -78,6 +78,14 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({
     return { scene, from, durationInFrames };
   });
 
+  // Duck the music bed under any scene that has real narration audio.
+  const duckRanges = placed
+    .filter(({ scene }) => audioPaths[scene.id])
+    .map(({ from, durationInFrames }) => ({
+      startFrame: from,
+      endFrame: from + durationInFrames,
+    }));
+
   return (
     <BrandProvider brand={brand}>
       <AbsoluteFill style={{ backgroundColor: brand.colors.background }}>
@@ -117,7 +125,11 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({
           <DisclaimerBar text={episode.ad.disclaimers.join("   ·   ")} />
         )}
         {episode.music && musicPath && (
-          <MusicBed src={musicPath} baseVolume={episode.music.volume} />
+          <MusicBed
+            src={musicPath}
+            baseVolume={episode.music.volume}
+            duckRanges={duckRanges}
+          />
         )}
       </AbsoluteFill>
     </BrandProvider>
