@@ -27,8 +27,8 @@
     },
     {
       "id": "beat-1",
-      "durationInFrames": 76,
-      "narration": "But compound interest doesn't care about 'much'.",
+      "durationInFrames": 80,
+      "narration": "But compound interest doesn't care that it's small.",
       "visual": {
         "mode": "motion",
         "template": "icon-stack",
