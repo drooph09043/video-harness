@@ -1,4 +1,4 @@
-import { execFileSync, execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 
 export type RunResult = {
   ok: boolean;
@@ -10,6 +10,15 @@ export type RunResult = {
 /**
  * Runs a command, capturing output instead of throwing.
  * `shell: true` is needed for npm/npx on Windows, where they resolve to .cmd shims.
+ *
+ * Uses `spawnSync` (not `execFileSync`) specifically so `stderr` is always captured and
+ * returned, on success as well as failure. Many tools (ffmpeg chief among them) write
+ * normal, wanted output — progress, and in ffmpeg's `loudnorm` filter's case the actual
+ * measured-loudness JSON stats a caller needs to read — to stderr on a successful (exit 0)
+ * run. `execFileSync` only exposes captured stderr via the error object it throws on a
+ * non-zero exit, so a caller reading `.stderr` after an `ok: true` result would always get
+ * an empty string. `spawnSync` never throws on a non-zero exit and gives stdout/stderr for
+ * both outcomes, so callers can rely on `.stderr` regardless of `.ok`.
  */
 export const run = (
   cmd: string,
@@ -17,21 +26,24 @@ export const run = (
   opts: { shell?: boolean } = {},
 ): RunResult => {
   const start = Date.now();
-  try {
-    const stdout = execFileSync(cmd, args, {
-      encoding: "utf8",
-      shell: opts.shell,
-    });
-    return { ok: true, stdout, stderr: "", ms: Date.now() - start };
-  } catch (err) {
-    const e = err as { stdout?: Buffer; stderr?: Buffer; message: string };
+  const result = spawnSync(cmd, args, {
+    encoding: "utf8",
+    shell: opts.shell,
+  });
+  if (result.error) {
     return {
       ok: false,
-      stdout: e.stdout?.toString() ?? "",
-      stderr: e.stderr?.toString() ?? e.message,
+      stdout: "",
+      stderr: result.error.message,
       ms: Date.now() - start,
     };
   }
+  return {
+    ok: result.status === 0,
+    stdout: result.stdout ?? "",
+    stderr: result.stderr ?? "",
+    ms: Date.now() - start,
+  };
 };
 
 /** Whether a binary is on PATH. */

@@ -39,16 +39,62 @@ const ffprobeValue = (file: string, args: string[]): string =>
     .stdout.trim()
     .replace(/,+$/, "");
 
-/** Single-pass loudnorm to ~-14 LUFS. No-op when the render has no audio track yet (tts hasn't run). */
+const LOUDNORM_TARGET = "I=-14:TP=-1:LRA=11";
+
+type LoudnormStats = {
+  input_i: string;
+  input_tp: string;
+  input_lra: string;
+  input_thresh: string;
+  target_offset: string;
+};
+
+/**
+ * Pass 1 of two-pass loudnorm: measure-only, no output file (`-f null -`). ffmpeg's loudnorm
+ * filter writes its stats as JSON on stderr regardless of the process exit code, so we parse
+ * `result.stderr` even though a `-f null` run is expected to exit 0.
+ */
+const measureLoudness = (file: string): LoudnormStats | null => {
+  const result = run("ffmpeg", [
+    "-i",
+    file,
+    "-af",
+    `loudnorm=${LOUDNORM_TARGET}:print_format=json`,
+    "-f",
+    "null",
+    "-",
+  ]);
+  const match = result.stderr.match(/\{[\s\S]*\}/);
+  if (!match) return null;
+  try {
+    return JSON.parse(match[0]) as LoudnormStats;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Two-pass loudnorm to ~-14 LUFS. Single-pass loudnorm's true-peak limiting is only
+ * approximate — ffmpeg's own docs note it can under-correct on dynamic, transient-heavy
+ * content (narration + ducked music + a full-volume sfx cue overlapping at a scene cut is
+ * exactly that case, and single-pass was measured to let peaks clip past 0dBFS there). The
+ * two-pass form measures real loudness/true-peak/LRA stats first, then applies `linear=true`
+ * correction using those measured values, which ffmpeg's docs recommend for this accuracy
+ * problem. No-op when the render has no audio track yet (tts hasn't run).
+ */
 const applyLoudnorm = (file: string): boolean => {
   if (!hasAudioStream(file)) return true;
+
+  const stats = measureLoudness(file);
+  if (!stats) return false;
+
   const tmp = `${file}.loudnorm.mp4`;
   const result = run("ffmpeg", [
     "-y",
     "-i",
     file,
     "-af",
-    "loudnorm=I=-14:TP=-1:LRA=11",
+    `loudnorm=${LOUDNORM_TARGET}:measured_I=${stats.input_i}:measured_TP=${stats.input_tp}:measured_LRA=${stats.input_lra}:measured_thresh=${stats.input_thresh}:offset=${stats.target_offset}:linear=true`,
     "-c:v",
     "copy",
     tmp,
