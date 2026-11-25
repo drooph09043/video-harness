@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill } from "remotion";
+import { AbsoluteFill, staticFile } from "remotion";
 import type { Scene } from "../schema";
 import { useBrand } from "../components/brand/BrandContext";
 import { KineticTitle } from "../components/motion/KineticTitle";
@@ -132,8 +132,14 @@ export const SceneVisual: React.FC<Props> = ({
 
     case "3d":
       if (v.source === "prerendered") {
+        // resolvedAssetPath (set by the CLI) is already project-root-relative, like
+        // ProductHero's imageSrc; staticFile() resolves it against the public/assets
+        // junction (see scripts/lib/publicLinks.ts). Falls back to the raw assetPath only
+        // when no CLI-resolved path was supplied (e.g. a unit test rendering in isolation).
         const src = resolvedAssetPath ?? v.assetPath;
-        return src ? <AssetInsert src={src} kind="video" fit="cover" /> : null;
+        return src ? (
+          <AssetInsert src={staticFile(src)} kind="video" fit="cover" />
+        ) : null;
       }
       return (
         <ThreeDStage

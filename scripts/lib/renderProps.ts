@@ -83,10 +83,13 @@ export const resolvedAssetPathsFor = (
     if (v.mode === "diagram") {
       out[scene.id] = path.join(projectRoot, "manim", slug, `${scene.id}.mp4`);
     } else if ("assetPath" in v && v.assetPath) {
-      // product renders via <Img> (needs a public-relative path + staticFile); 3d/broll
-      // render via <OffthreadVideo>, which reads local files directly, so absolute is fine.
+      // product renders via <Img>; 3d (prerendered) renders via <OffthreadVideo>. Despite
+      // the type, Remotion's actual render step (the compositor's frame-extraction proxy,
+      // not the Studio dev server) refuses an absolute file:// path for either tag — see
+      // CLAUDE.md's note on <Audio src> for the same "Can only download URLs starting with
+      // http:// or https://" failure. Both need a public-relative path + staticFile().
       out[scene.id] =
-        v.mode === "product"
+        v.mode === "product" || v.mode === "3d"
           ? toPublicPath(path.join(projectRoot, v.assetPath))
           : path.join(projectRoot, v.assetPath);
     }

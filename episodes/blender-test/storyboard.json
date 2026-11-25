@@ -1,0 +1,41 @@
+{
+  "slug": "blender-test",
+  "title": "Blender Animation Pipeline Test",
+  "kind": "content",
+  "brand": "default",
+  "format": "faceless-motion",
+  "aspectRatios": [
+    "9:16"
+  ],
+  "captions": true,
+  "cast": [],
+  "scenes": [
+    {
+      "id": "hook",
+      "narration": "What happens when Blender renders meet Remotion?",
+      "visual": {
+        "mode": "motion",
+        "template": "kinetic-title"
+      }
+    },
+    {
+      "id": "beat-1",
+      "narration": "This is a test of the Blender animation pipeline.",
+      "durationInFrames": 372,
+      "visual": {
+        "mode": "3d",
+        "source": "prerendered",
+        "assetPath": "assets/3d/restaurant-test-scene/scene.mp4",
+        "cameraPreset": "dolly",
+        "lightingPreset": "studio"
+      }
+    },
+    {
+      "id": "takeaway",
+      "narration": "A Blender-rendered asset, composited through the real Remotion pipeline end to end.",
+      "visual": {
+        "mode": "text"
+      }
+    }
+  ]
+}
