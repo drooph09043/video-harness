@@ -1,0 +1,8 @@
+{
+  "resolution": [1080, 1920],
+  "fps": 30,
+  "frameCount": 372,
+  "cameraPreset": "dolly",
+  "renderEngine": "BLENDER_EEVEE",
+  "samples": 64
+}
