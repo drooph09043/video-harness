@@ -21,3 +21,4 @@ episodes/*/out/
 /tools/rhubarb/
 /assets/tts/*.onnx
 /assets/tts/*.bin
+/scratch/
