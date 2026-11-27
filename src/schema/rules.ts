@@ -211,6 +211,7 @@ function checkAttribution(episode: Episode, ctx: RuleContext, errors: string[]) 
 type BlenderAssetMeta = {
   resolution?: [number, number];
   fps?: number;
+  frameCount?: number;
 };
 
 /** Blender MCP output (`3d-blender` skill): a sibling meta.json next to the rendered asset. */
@@ -246,6 +247,16 @@ function check3dAssets(episode: Episode, ctx: RuleContext, errors: string[]) {
     if (!assetResolution || !targetResolutions.includes(assetResolution)) {
       errors.push(
         `scene "${scene.id}": 3d asset meta.json resolution (${assetResolution ?? "missing"}) doesn't match any of the episode's aspect ratios (${targetResolutions.join(", ")})`,
+      );
+    }
+
+    if (
+      scene.durationInFrames !== undefined &&
+      meta.frameCount !== undefined &&
+      scene.durationInFrames !== meta.frameCount
+    ) {
+      errors.push(
+        `scene "${scene.id}": durationInFrames (${scene.durationInFrames}) does not match its 3d asset's frameCount (${meta.frameCount}) — do not let \`tts\` overwrite this`,
       );
     }
   }

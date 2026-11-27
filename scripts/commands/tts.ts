@@ -91,6 +91,13 @@ export const tts = async (slug: string): Promise<boolean> => {
       return false;
     }
 
+    if (scene.visual.mode === "3d" && scene.visual.source === "prerendered") {
+      console.log(
+        `tts ${slug}: scene "${scene.id}" — skipped duration overwrite (3d/prerendered asset duration is authoritative)`,
+      );
+      continue;
+    }
+
     scene.durationInFrames = Math.ceil(wavSeconds(outFile) * 30);
     console.log(
       `tts ${slug}: scene "${scene.id}" -> ${scene.durationInFrames} frames`,

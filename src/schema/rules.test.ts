@@ -240,6 +240,79 @@ describe("checkAttribution", () => {
   });
 });
 
+describe("check3dAssets", () => {
+  const threeDScene = (overrides: Partial<Episode["scenes"][number]> = {}) =>
+    ({
+      id: "beat-1",
+      narration: "hi",
+      visual: {
+        mode: "3d",
+        source: "prerendered",
+        assetPath: "assets/3d/test-scene/scene.mp4",
+        cameraPreset: "dolly",
+        lightingPreset: "studio",
+      },
+      characters: [],
+      sfx: [],
+      transitionIn: "cut",
+      transitionOut: "cut",
+      ctaEndCard: false,
+      ...overrides,
+    }) as unknown as Episode["scenes"][number];
+
+  const writeMeta = (
+    projectRoot: string,
+    meta: { resolution: [number, number]; fps: number; frameCount: number },
+  ) => {
+    const assetDir = path.join(projectRoot, "assets", "3d", "test-scene");
+    fs.mkdirSync(assetDir, { recursive: true });
+    fs.writeFileSync(path.join(assetDir, "meta.json"), JSON.stringify(meta));
+  };
+
+  it("errors when the scene's durationInFrames doesn't match the asset's meta.json frameCount", () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-3d-"));
+    writeMeta(tmpRoot, { resolution: [1080, 1920], fps: 30, frameCount: 100 });
+    const episode = baseEpisode({
+      aspectRatios: ["9:16"],
+      scenes: [threeDScene({ durationInFrames: 372 })],
+    });
+    const ctx: RuleContext = { ...baseCtx, projectRoot: tmpRoot };
+    const { errors } = validateEpisodeRules(episode, ctx);
+    expect(
+      errors.some(
+        (e) =>
+          e.includes('scene "beat-1"') &&
+          e.includes("durationInFrames (372)") &&
+          e.includes("frameCount (100)"),
+      ),
+    ).toBe(true);
+  });
+
+  it("passes when the scene's durationInFrames matches the asset's meta.json frameCount", () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-3d-"));
+    writeMeta(tmpRoot, { resolution: [1080, 1920], fps: 30, frameCount: 372 });
+    const episode = baseEpisode({
+      aspectRatios: ["9:16"],
+      scenes: [threeDScene({ durationInFrames: 372 })],
+    });
+    const ctx: RuleContext = { ...baseCtx, projectRoot: tmpRoot };
+    const { errors } = validateEpisodeRules(episode, ctx);
+    expect(errors.some((e) => e.includes("durationInFrames"))).toBe(false);
+  });
+
+  it("does not check duration when the scene has no durationInFrames set yet", () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-3d-"));
+    writeMeta(tmpRoot, { resolution: [1080, 1920], fps: 30, frameCount: 100 });
+    const episode = baseEpisode({
+      aspectRatios: ["9:16"],
+      scenes: [threeDScene()],
+    });
+    const ctx: RuleContext = { ...baseCtx, projectRoot: tmpRoot };
+    const { errors } = validateEpisodeRules(episode, ctx);
+    expect(errors.some((e) => e.includes("durationInFrames"))).toBe(false);
+  });
+});
+
 describe("checkAdRules", () => {
   const adStubScene = (id: string, overrides: Partial<Episode["scenes"][number]> = {}) =>
     ({
