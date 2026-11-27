@@ -22,11 +22,21 @@ export type RuleContext = {
 
 const fileExists = (p: string) => fs.existsSync(p);
 
-function checkDuration(episode: Episode, ctx: RuleContext, errors: string[]) {
+function checkDuration(
+  episode: Episode,
+  ctx: RuleContext,
+  errors: string[],
+  warnings: string[],
+) {
   const known =
     episode.scenes.length > 0 &&
     episode.scenes.every((s) => s.durationInFrames !== undefined);
-  if (!known) return;
+  if (!known) {
+    warnings.push(
+      "episode duration check skipped — not all scenes have a known durationInFrames yet (run `tts` first)",
+    );
+    return;
+  }
 
   const totalSeconds =
     episode.scenes.reduce((sum, s) => sum + (s.durationInFrames ?? 0), 0) /
@@ -315,7 +325,7 @@ export const validateEpisodeRules = (
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  checkDuration(episode, ctx, errors);
+  checkDuration(episode, ctx, errors, warnings);
   checkHook(episode, errors);
   checkDialogueSpeakers(episode, ctx, errors);
   checkLipsync(episode, ctx, errors);

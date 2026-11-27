@@ -387,3 +387,43 @@ describe("checkAdRules", () => {
     expect(errors.some((e) => e.includes("licensed") || e.includes("sourced"))).toBe(false);
   });
 });
+
+describe("checkDuration", () => {
+  const durationScene = (
+    id: string,
+    durationInFrames: number | undefined,
+  ) =>
+    ({
+      id,
+      narration: "hi",
+      visual: { mode: "text", background: "solid" },
+      characters: [],
+      sfx: [],
+      transitionIn: "cut",
+      transitionOut: "cut",
+      ctaEndCard: false,
+      durationInFrames,
+    }) as unknown as Episode["scenes"][number];
+
+  it("warns (without erroring) when not every scene has a known durationInFrames yet", () => {
+    const episode = baseEpisode({
+      kind: "content",
+      scenes: [durationScene("hook", 60), durationScene("beat-1", undefined)],
+    });
+    const { errors, warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(
+      warnings.some((w) => w.includes("duration check skipped") && w.includes("run `tts`")),
+    ).toBe(true);
+    // A skipped check must not also fail validate.
+    expect(errors.some((e) => e.includes("30-60s"))).toBe(false);
+  });
+
+  it("does not warn when every scene already has a known durationInFrames", () => {
+    const episode = baseEpisode({
+      kind: "content",
+      scenes: [durationScene("hook", 60), durationScene("beat-1", 900)],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("duration check skipped"))).toBe(false);
+  });
+});
