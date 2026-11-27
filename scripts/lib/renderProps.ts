@@ -13,7 +13,7 @@ import {
   projectRoot,
 } from "./paths";
 
-/** Path relative to the project root, for staticFile() — Remotion's `Img` only loads assets servable from the public dir (see remotion.config.ts), unlike `OffthreadVideo`/`Audio` which read local files directly. */
+/** Path relative to the project root, for staticFile() — required for `<Img>`, `<Audio>`, and `<OffthreadVideo>` alike: a raw absolute path is rejected by the render pipeline's asset-download proxy during a real `remotion render` (see CLAUDE.md's "Local media in Remotion" note). */
 const toPublicPath = (absPath: string): string =>
   path.relative(projectRoot, absPath).split(path.sep).join("/");
 
@@ -83,11 +83,11 @@ export const resolvedAssetPathsFor = (
     if (v.mode === "diagram") {
       out[scene.id] = path.join(projectRoot, "manim", slug, `${scene.id}.mp4`);
     } else if ("assetPath" in v && v.assetPath) {
-      // product renders via <Img>; 3d (prerendered) renders via <OffthreadVideo>. Despite
-      // the type, Remotion's actual render step (the compositor's frame-extraction proxy,
-      // not the Studio dev server) refuses an absolute file:// path for either tag — see
-      // CLAUDE.md's note on <Audio src> for the same "Can only download URLs starting with
-      // http:// or https://" failure. Both need a public-relative path + staticFile().
+      // product renders via <Img>; 3d (prerendered) renders via <OffthreadVideo> — both go
+      // through staticFile() + a public-relative path, per CLAUDE.md's "Local media in
+      // Remotion" note. broll/diagram render via <OffthreadVideo> too but still resolve to
+      // an absolute path below: KNOWN BUG, not intentional — this branch fixed the 3d case
+      // only. Same defect as EnvironmentBackdrop's video-kind path; see CLAUDE.md.
       out[scene.id] =
         v.mode === "product" || v.mode === "3d"
           ? toPublicPath(path.join(projectRoot, v.assetPath))
@@ -111,7 +111,10 @@ export const backgroundAssetPathsFor = (
     const isVideo = VIDEO_EXTENSIONS.test(v.backgroundAssetPath);
     const abs = path.join(projectRoot, v.backgroundAssetPath);
     out[scene.id] = {
-      // images render via <Img> (staticFile + public-relative path); video via <OffthreadVideo> (absolute, reads local files directly).
+      // images render via <Img> (staticFile + public-relative path). Video should too, since
+      // <OffthreadVideo> rejects an absolute path during a real render just like <Audio> —
+      // see CLAUDE.md's "Local media in Remotion" note. KNOWN BUG: still absolute here,
+      // unfixed (same defect as EnvironmentBackdrop's video-kind path).
       src: isVideo ? abs : toPublicPath(abs),
       kind: isVideo ? "video" : "image",
     };

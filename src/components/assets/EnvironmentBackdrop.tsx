@@ -10,7 +10,12 @@ import {
 } from "remotion";
 
 type Props = {
-  /** Image: a path relative to the project root (passed to staticFile()). Video: an absolute path. */
+  /**
+   * Image: a path relative to the project root (passed to staticFile()). Video: currently an
+   * absolute path — KNOWN BUG, not intentional. `<OffthreadVideo>` rejects a raw absolute path
+   * during a real `remotion render` the same as `<Audio>` does; this case was never fixed (the
+   * 3d/prerendered case was, in `renderProps.ts`). See CLAUDE.md's "Local media in Remotion" note.
+   */
   src: string;
   kind: "image" | "video";
   treatment?: "still" | "ken-burns" | "loop";
