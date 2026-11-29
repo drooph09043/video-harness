@@ -1,0 +1,123 @@
+{
+  "slug": "how-rag-works",
+  "title": "How RAG actually works",
+  "kind": "content",
+  "brand": "default",
+  "format": "faceless-motion",
+  "aspectRatios": [
+    "9:16"
+  ],
+  "captions": true,
+  "music": {
+    "brief": "chill lo-fi beat",
+    "volume": 0.3,
+    "track": "chill-lo-fi-beat"
+  },
+  "cast": [],
+  "scenes": [
+    {
+      "id": "hook",
+      "durationInFrames": 47,
+      "narration": "Why does AI just guess?",
+      "visual": {
+        "mode": "motion",
+        "template": "kinetic-title",
+        "backgroundTreatment": "still"
+      },
+      "characters": [],
+      "transitionIn": "fade",
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
+    },
+    {
+      "id": "beat-1",
+      "durationInFrames": 177,
+      "narration": "A model's knowledge freezes the moment training ends. It's a library that stopped buying new books.",
+      "visual": {
+        "mode": "motion",
+        "template": "lower-third",
+        "backgroundTreatment": "still"
+      },
+      "characters": [],
+      "transitionIn": "cut",
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
+    },
+    {
+      "id": "beat-2",
+      "durationInFrames": 205,
+      "narration": "RAG means the question searches a live set of real documents first, before the model writes a single word.",
+      "visual": {
+        "mode": "motion",
+        "template": "lower-third",
+        "backgroundTreatment": "still"
+      },
+      "characters": [],
+      "transitionIn": "cut",
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": [
+        {
+          "brief": "page flip",
+          "startFrame": 0,
+          "volume": 1,
+          "src": "assets/sfx/page-flip/222754.mp3"
+        }
+      ]
+    },
+    {
+      "id": "beat-3",
+      "durationInFrames": 200,
+      "narration": "The most relevant document gets pulled and placed right next to the answer being written, ready to be quoted directly.",
+      "visual": {
+        "mode": "motion",
+        "template": "lower-third",
+        "backgroundTreatment": "still"
+      },
+      "characters": [],
+      "transitionIn": "slide",
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
+    },
+    {
+      "id": "beat-4",
+      "durationInFrames": 163,
+      "narration": "The model writes its answer grounded in that real text, with a source attached instead of a guess.",
+      "visual": {
+        "mode": "motion",
+        "template": "lower-third",
+        "backgroundTreatment": "still"
+      },
+      "characters": [],
+      "transitionIn": "cut",
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": [
+        {
+          "brief": "rubber stamp",
+          "startFrame": 0,
+          "volume": 1,
+          "src": "assets/sfx/rubber-stamp/448474.mp3"
+        }
+      ]
+    },
+    {
+      "id": "takeaway",
+      "durationInFrames": 145,
+      "narration": "Retrieval first, generation second. That's the whole trick behind RAG.",
+      "visual": {
+        "mode": "motion",
+        "template": "title-card",
+        "backgroundTreatment": "still"
+      },
+      "characters": [],
+      "transitionIn": "fade",
+      "transitionOut": "fade",
+      "ctaEndCard": false,
+      "sfx": []
+    }
+  ]
+}

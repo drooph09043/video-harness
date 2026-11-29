@@ -1,5 +1,9 @@
 # Blender MCP Animation Pipeline Implementation Plan
 
+> **Status: Paused — superseded by the beat-engine upgrade; Blender to return later as headless `blender -b -P` scripts, not live MCP.**
+>
+> An external audit (`docs/research/AUDIT.md`) of commit `6e8db82` found that the harness's "slide-like" output traces to the Remotion visual layer (no sub-scene events, entrance-only motion, no technical-explainer grammar, unused `transitionOut`) — not to a missing 3D/animation capability. Blender doesn't fix those root causes; every scene goes through Remotion regardless. The audit and a companion research pass also found live Blender MCP sessions to be token-heavy and unreliable for camera animation. The work below (Tasks 1-8, already implemented and reviewed on `worktree-blender-animation-pipeline`, not yet merged) remains a validated proof that a Blender pipeline CAN produce real character/object/camera animation — it is paused, not abandoned, and is expected to return in a later phase using headless `blender -b -P` scripts against pre-built, parameterized asset kits, rather than driving Blender interactively through a live MCP connection.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Prove that real character animation, independent object animation, and real camera movement can be produced through a Blender MCP pipeline and imported into this project's existing `3d` visual-mode Remotion contract, with one fully-verified test scene.

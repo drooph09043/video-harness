@@ -1,0 +1,123 @@
+{
+  "slug": "what-is-mcp",
+  "title": "What is MCP?",
+  "kind": "content",
+  "brand": "default",
+  "format": "faceless-motion",
+  "aspectRatios": [
+    "9:16"
+  ],
+  "captions": true,
+  "music": {
+    "brief": "chill lo-fi beat",
+    "volume": 0.3,
+    "track": "chill-lo-fi-beat"
+  },
+  "cast": [],
+  "scenes": [
+    {
+      "id": "hook",
+      "durationInFrames": 44,
+      "narration": "No more custom wiring.",
+      "visual": {
+        "mode": "motion",
+        "template": "kinetic-title",
+        "backgroundTreatment": "still"
+      },
+      "characters": [],
+      "transitionIn": "fade",
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
+    },
+    {
+      "id": "beat-1",
+      "durationInFrames": 205,
+      "narration": "Before MCP, every AI assistant needed a custom-built connector for every single tool it talked to.",
+      "visual": {
+        "mode": "motion",
+        "template": "lower-third",
+        "backgroundTreatment": "still"
+      },
+      "characters": [],
+      "transitionIn": "cut",
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
+    },
+    {
+      "id": "beat-2",
+      "durationInFrames": 138,
+      "narration": "MCP is one standard plug. Any assistant, any tool, same socket.",
+      "visual": {
+        "mode": "motion",
+        "template": "lower-third",
+        "backgroundTreatment": "still"
+      },
+      "characters": [],
+      "transitionIn": "cut",
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": [
+        {
+          "brief": "electrical plug click",
+          "startFrame": 0,
+          "volume": 1,
+          "src": "assets/sfx/electrical-plug-click/39541.mp3"
+        }
+      ]
+    },
+    {
+      "id": "beat-3",
+      "durationInFrames": 219,
+      "narration": "The assistant asks what's available, and the server lists its tools back, one by one, like a menu it can actually read.",
+      "visual": {
+        "mode": "motion",
+        "template": "lower-third",
+        "backgroundTreatment": "still"
+      },
+      "characters": [],
+      "transitionIn": "slide",
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": []
+    },
+    {
+      "id": "beat-4",
+      "durationInFrames": 202,
+      "narration": "The assistant picks a tool and sends a request in the same shape every time, no matter the assistant or the tool.",
+      "visual": {
+        "mode": "motion",
+        "template": "lower-third",
+        "backgroundTreatment": "still"
+      },
+      "characters": [],
+      "transitionIn": "cut",
+      "transitionOut": "cut",
+      "ctaEndCard": false,
+      "sfx": [
+        {
+          "brief": "notification ping",
+          "startFrame": 0,
+          "volume": 1,
+          "src": "assets/sfx/notification-ping/878433.mp3"
+        }
+      ]
+    },
+    {
+      "id": "takeaway",
+      "durationInFrames": 120,
+      "narration": "One protocol, many tools. That's what MCP standardizes.",
+      "visual": {
+        "mode": "motion",
+        "template": "title-card",
+        "backgroundTreatment": "still"
+      },
+      "characters": [],
+      "transitionIn": "fade",
+      "transitionOut": "fade",
+      "ctaEndCard": false,
+      "sfx": []
+    }
+  ]
+}
