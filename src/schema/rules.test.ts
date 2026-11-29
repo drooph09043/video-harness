@@ -398,12 +398,12 @@ describe("checkBeatCoverage", () => {
     ...extra,
   }) as unknown as Episode["scenes"][number];
 
-  it("warns on a camera action, since it has no renderer until Phase 2", () => {
+  it("does not warn on a camera action on a renderable template (Phase 2 gave it a real renderer)", () => {
     const episode = baseEpisode({
       scenes: [sceneWithBeats([{ at: "word:request", action: "camera", offsetFrames: 0, sfx: true }])],
     });
     const { warnings } = validateEpisodeRules(episode, baseCtx);
-    expect(warnings.some((w) => w.includes("camera") && w.includes("Phase 2"))).toBe(true);
+    expect(warnings.some((w) => w.includes("Phase 2"))).toBe(false);
   });
 
   it("warns when beats are declared on a template with no beat renderer", () => {
@@ -493,5 +493,189 @@ describe("checkBeatCoverage", () => {
     const ctx: RuleContext = { ...baseCtx, captionsDir: captionsTmpDir };
     const { warnings } = validateEpisodeRules(episode, ctx);
     expect(warnings.some((w) => w.includes("stale") && w.includes("re-run"))).toBe(true);
+  });
+});
+
+describe("checkCameraBeats", () => {
+  const camScene = (beats: unknown[], extra: Record<string, unknown> = {}) => ({
+    id: "s1",
+    narration: "send the request now and wait",
+    visual: { mode: "text", background: "solid" },
+    characters: [],
+    sfx: [],
+    beats,
+    transitionIn: "cut",
+    transitionOut: "cut",
+    ctaEndCard: false,
+    ...extra,
+  }) as unknown as Episode["scenes"][number];
+
+  it("errors when a camera beat is on a mode with no CameraStage", () => {
+    const episode = baseEpisode({
+      scenes: [
+        {
+          id: "s1",
+          narration: "send the request now",
+          visual: { mode: "product", assetPath: "a.png" },
+          characters: [],
+          sfx: [],
+          beats: [{ at: "word:request", action: "camera", offsetFrames: 0, sfx: false }],
+          transitionIn: "cut",
+          transitionOut: "cut",
+          ctaEndCard: false,
+        } as unknown as Episode["scenes"][number],
+      ],
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("no camera renderer"))).toBe(true);
+  });
+
+  it("warns when more than 4 camera beats fire in one scene", () => {
+    const beats = ["request", "now", "wait"].map((w) => ({
+      at: `word:${w}`,
+      action: "camera",
+      offsetFrames: 0,
+      sfx: false,
+    }));
+    const episode = baseEpisode({
+      scenes: [camScene([...beats, ...beats])],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("handheld wobble"))).toBe(true);
+  });
+
+  it("warns when two camera beats resolve less than MOVE_FRAMES apart", () => {
+    const captionsTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-camera-"));
+    fs.writeFileSync(
+      path.join(captionsTmpDir, "words.json"),
+      JSON.stringify({
+        s1: [
+          { text: "send", start: 0, end: 0.3 },
+          { text: "the", start: 0.3, end: 0.4 },
+          { text: "request", start: 0.4, end: 0.8 },
+          { text: "now", start: 0.5, end: 0.9 },
+        ],
+      }),
+    );
+    const episode = baseEpisode({
+      scenes: [
+        camScene([
+          { at: "word:request", action: "camera", offsetFrames: 0, sfx: false },
+          { at: "word:now", action: "camera", offsetFrames: 0, sfx: false },
+        ]),
+      ],
+    });
+    const ctx: RuleContext = { ...baseCtx, captionsDir: captionsTmpDir };
+    const { warnings } = validateEpisodeRules(episode, ctx);
+    expect(warnings.some((w) => w.includes("interrupts the first"))).toBe(true);
+  });
+
+  it("warns when a camera beat resolves within MOVE_FRAMES of the scene end", () => {
+    const captionsTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-camera-end-"));
+    fs.writeFileSync(
+      path.join(captionsTmpDir, "words.json"),
+      JSON.stringify({
+        s1: [{ text: "now", start: 2.9, end: 3.0 }],
+      }),
+    );
+    const episode = baseEpisode({
+      scenes: [camScene([{ at: "word:now", action: "camera", offsetFrames: 0, sfx: false }], { durationInFrames: 95 })],
+    });
+    const ctx: RuleContext = { ...baseCtx, captionsDir: captionsTmpDir };
+    const { warnings } = validateEpisodeRules(episode, ctx);
+    expect(warnings.some((w) => w.includes("never completes"))).toBe(true);
+  });
+});
+
+describe("checkDepthCoverage", () => {
+  it("warns when depthField is off with no background and a long duration", () => {
+    const episode = baseEpisode({
+      scenes: [
+        {
+          id: "s1",
+          narration: "hello there",
+          visual: { mode: "text", background: "solid", depthField: "off" },
+          characters: [],
+          sfx: [],
+          beats: [],
+          transitionIn: "cut",
+          transitionOut: "cut",
+          ctaEndCard: false,
+          durationInFrames: 90,
+        } as unknown as Episode["scenes"][number],
+      ],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("will score as static"))).toBe(true);
+  });
+
+  it("does not warn when depthField is auto", () => {
+    const episode = baseEpisode({
+      scenes: [
+        {
+          id: "s1",
+          narration: "hello there",
+          visual: { mode: "text", background: "solid", depthField: "auto" },
+          characters: [],
+          sfx: [],
+          beats: [],
+          transitionIn: "cut",
+          transitionOut: "cut",
+          ctaEndCard: false,
+          durationInFrames: 90,
+        } as unknown as Episode["scenes"][number],
+      ],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("will score as static"))).toBe(false);
+  });
+});
+
+describe("checkTransitions", () => {
+  const scene = (id: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    narration: "hello there",
+    visual: { mode: "text", background: "solid" },
+    characters: [],
+    sfx: [],
+    beats: [],
+    transitionIn: "cut",
+    transitionOut: "cut",
+    ctaEndCard: false,
+    durationInFrames: 90,
+    ...extra,
+  }) as unknown as Episode["scenes"][number];
+
+  it("warns when the last scene's transitionOut is whip", () => {
+    const episode = baseEpisode({ scenes: [scene("s1", { transitionOut: "whip" })] });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("nothing follows to catch the whip"))).toBe(true);
+  });
+
+  it("warns on a half-whip boundary", () => {
+    const episode = baseEpisode({
+      scenes: [scene("s1", { transitionOut: "whip" }), scene("s2", { transitionIn: "fade" })],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("unmotivated half-whip"))).toBe(true);
+  });
+
+  it("does not warn on a matched whip boundary", () => {
+    const episode = baseEpisode({
+      scenes: [
+        scene("s1", { transitionOut: "whip" }),
+        scene("s2", { transitionIn: "whip", transitionOut: "cut" }),
+      ],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("half-whip"))).toBe(false);
+  });
+
+  it("warns when a non-cut transitionOut is used on a very short scene", () => {
+    const episode = baseEpisode({
+      scenes: [scene("s1", { transitionOut: "fade", durationInFrames: 20 })],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("eats a third of the scene"))).toBe(true);
   });
 });

@@ -9,6 +9,7 @@ import { OfferBadge } from "./components/ads/OfferBadge";
 import { MusicBed } from "./components/audio/MusicBed";
 import { SfxCue } from "./components/audio/SfxCue";
 import { Caption, type CaptionWord } from "./components/captions/Caption";
+import { hashSeed } from "./components/motion/camera";
 import {
   SceneVisual,
   type CharacterAsset,
@@ -81,6 +82,14 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({
     return { scene, from, durationInFrames };
   });
 
+  // Per-boundary whip axis/sign, deterministic from the episode+boundary index, so the outgoing
+  // scene's whip-out and the next scene's whip-in always agree on direction. Boundary i sits
+  // between scenes[i] and scenes[i+1].
+  const boundaryWhip = (boundaryIndex: number): { axis: "x" | "y"; sign: 1 | -1 } => ({
+    axis: hashSeed(`${episode.slug}:${boundaryIndex}`) % 2 ? "x" : "y",
+    sign: boundaryIndex % 2 === 0 ? 1 : -1,
+  });
+
   // Duck the music bed under any scene that has real narration audio.
   const duckRanges = placed
     .filter(({ scene }) => audioPaths[scene.id])
@@ -92,20 +101,33 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({
   return (
     <BrandProvider brand={brand}>
       <AbsoluteFill style={{ backgroundColor: brand.colors.background }}>
-        {placed.map(({ scene, from, durationInFrames }) => (
+        {placed.map(({ scene, from, durationInFrames }, index) => {
+          const inWhip = index > 0 ? boundaryWhip(index - 1) : undefined;
+          const outWhip = index < placed.length - 1 ? boundaryWhip(index) : undefined;
+          return (
           <Sequence
             key={scene.id}
             from={from}
             durationInFrames={durationInFrames}
             name={scene.id}
           >
-            <SceneTransition type={scene.transitionIn}>
+            <SceneTransition
+              type={scene.transitionIn}
+              outType={scene.transitionOut}
+              sceneDurationInFrames={durationInFrames}
+              inWhipAxis={inWhip?.axis}
+              inWhipSign={inWhip?.sign}
+              outWhipAxis={outWhip?.axis}
+              outWhipSign={outWhip?.sign}
+            >
               <SceneVisual
                 scene={scene}
                 characterAssets={characterAssets}
                 resolvedAssetPath={resolvedAssetPaths[scene.id]}
                 background={backgroundAssetPaths[scene.id]}
                 beats={resolvedBeats[scene.id] ?? []}
+                sceneDurationInFrames={durationInFrames}
+                seed={`${episode.slug}:${scene.id}`}
               />
             </SceneTransition>
             {audioPaths[scene.id] && (
@@ -124,7 +146,8 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({
               <CTAEndCard ctaText={episode.ad.ctaText} url={episode.ad.url} />
             )}
           </Sequence>
-        ))}
+          );
+        })}
         {episode.ad && episode.ad.disclaimers.length > 0 && (
           <DisclaimerBar text={episode.ad.disclaimers.join("   ·   ")} />
         )}
@@ -174,7 +197,7 @@ const placeholderEpisode: EpisodeData = {
       id: "placeholder",
       narration: "",
       onScreenText: "Open with `npm run reel -- new <slug>`",
-      visual: { mode: "text", background: "solid" },
+      visual: { mode: "text", background: "solid", depthField: "off" },
       characters: [],
       sfx: [],
       beats: [],

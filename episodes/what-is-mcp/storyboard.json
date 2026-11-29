@@ -55,7 +55,7 @@
       },
       "characters": [],
       "transitionIn": "cut",
-      "transitionOut": "cut",
+      "transitionOut": "whip",
       "ctaEndCard": false,
       "sfx": [
         {
@@ -115,6 +115,20 @@
           "action": "emphasize",
           "offsetFrames": 0,
           "sfx": true
+        },
+        {
+          "at": "word:connector",
+          "action": "camera",
+          "text": "close",
+          "offsetFrames": -4,
+          "sfx": false
+        },
+        {
+          "at": "word:talked",
+          "action": "camera",
+          "text": "wide",
+          "offsetFrames": 0,
+          "sfx": false
         }
       ]
     },
@@ -128,8 +142,8 @@
         "backgroundTreatment": "still"
       },
       "characters": [],
-      "transitionIn": "cut",
-      "transitionOut": "cut",
+      "transitionIn": "whip",
+      "transitionOut": "whip",
       "ctaEndCard": false,
       "sfx": [
         {
@@ -177,6 +191,20 @@
           "action": "emphasize",
           "offsetFrames": 0,
           "sfx": false
+        },
+        {
+          "at": "word:plug",
+          "action": "camera",
+          "text": "close",
+          "offsetFrames": -4,
+          "sfx": false
+        },
+        {
+          "at": "word:socket",
+          "action": "camera",
+          "text": "wide",
+          "offsetFrames": 0,
+          "sfx": false
         }
       ]
     },
@@ -190,8 +218,8 @@
         "backgroundTreatment": "still"
       },
       "characters": [],
-      "transitionIn": "slide",
-      "transitionOut": "cut",
+      "transitionIn": "whip",
+      "transitionOut": "whip",
       "ctaEndCard": false,
       "sfx": [
         {
@@ -259,6 +287,20 @@
           "action": "emphasize",
           "offsetFrames": 0,
           "sfx": true
+        },
+        {
+          "at": "word:available",
+          "action": "camera",
+          "text": "close",
+          "offsetFrames": -4,
+          "sfx": false
+        },
+        {
+          "at": "word:read",
+          "action": "camera",
+          "text": "wide",
+          "offsetFrames": 0,
+          "sfx": false
         }
       ]
     },
@@ -272,7 +314,7 @@
         "backgroundTreatment": "still"
       },
       "characters": [],
-      "transitionIn": "cut",
+      "transitionIn": "whip",
       "transitionOut": "cut",
       "ctaEndCard": false,
       "sfx": [
@@ -341,6 +383,20 @@
           "text": "ANY TOOL",
           "offsetFrames": 0,
           "sfx": true
+        },
+        {
+          "at": "word:request",
+          "action": "camera",
+          "text": "close",
+          "offsetFrames": -4,
+          "sfx": false
+        },
+        {
+          "at": "word:tool#2",
+          "action": "camera",
+          "text": "wide",
+          "offsetFrames": -20,
+          "sfx": false
         }
       ]
     },
@@ -351,7 +407,8 @@
       "visual": {
         "mode": "motion",
         "template": "title-card",
-        "backgroundTreatment": "still"
+        "backgroundTreatment": "still",
+        "depthField": "off"
       },
       "characters": [],
       "transitionIn": "fade",
@@ -399,6 +456,20 @@
           "text": "MCP STANDARDIZES IT ALL",
           "offsetFrames": 0,
           "sfx": true
+        },
+        {
+          "at": "word:protocol",
+          "action": "camera",
+          "text": "close",
+          "offsetFrames": -4,
+          "sfx": false
+        },
+        {
+          "at": "word:standardizes",
+          "action": "camera",
+          "text": "wide",
+          "offsetFrames": 0,
+          "sfx": false
         }
       ]
     }

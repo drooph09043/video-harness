@@ -8,6 +8,7 @@ export const transitionSchema = z.enum([
   "wipe",
   "slide",
   "zoom",
+  "whip",
 ]);
 export type Transition = z.infer<typeof transitionSchema>;
 

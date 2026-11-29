@@ -56,7 +56,7 @@
       },
       "characters": [],
       "transitionIn": "cut",
-      "transitionOut": "cut",
+      "transitionOut": "whip",
       "ctaEndCard": false,
       "sfx": [
         {
@@ -112,6 +112,20 @@
           "action": "emphasize",
           "offsetFrames": 0,
           "sfx": true
+        },
+        {
+          "at": "word:customer",
+          "action": "camera",
+          "text": "close",
+          "offsetFrames": -4,
+          "sfx": false
+        },
+        {
+          "at": "word:reply",
+          "action": "camera",
+          "text": "wide",
+          "offsetFrames": 0,
+          "sfx": false
         }
       ]
     },
@@ -126,8 +140,8 @@
         "backgroundTreatment": "ken-burns"
       },
       "characters": [],
-      "transitionIn": "cut",
-      "transitionOut": "cut",
+      "transitionIn": "whip",
+      "transitionOut": "whip",
       "ctaEndCard": false,
       "sfx": [
         {
@@ -195,6 +209,20 @@
           "action": "emphasize",
           "offsetFrames": 0,
           "sfx": true
+        },
+        {
+          "at": "word:order",
+          "action": "camera",
+          "text": "close",
+          "offsetFrames": -4,
+          "sfx": false
+        },
+        {
+          "at": "word:differently",
+          "action": "camera",
+          "text": "wide",
+          "offsetFrames": 0,
+          "sfx": false
         }
       ]
     },
@@ -209,8 +237,8 @@
         "backgroundTreatment": "ken-burns"
       },
       "characters": [],
-      "transitionIn": "slide",
-      "transitionOut": "cut",
+      "transitionIn": "whip",
+      "transitionOut": "whip",
       "ctaEndCard": false,
       "sfx": [
         {
@@ -246,6 +274,20 @@
           "action": "emphasize",
           "offsetFrames": 0,
           "sfx": true
+        },
+        {
+          "at": "word:delete",
+          "action": "camera",
+          "text": "close",
+          "offsetFrames": -4,
+          "sfx": false
+        },
+        {
+          "at": "word:kitchen",
+          "action": "camera",
+          "text": "wide",
+          "offsetFrames": 0,
+          "sfx": false
         }
       ]
     },
@@ -275,15 +317,30 @@
           }
         ],
         "annotations": [
-          "Typical breakdown in milliseconds — varies a lot by network and server load"
+          "Typical breakdown in milliseconds \u2014 varies a lot by network and server load"
         ]
       },
       "characters": [],
-      "transitionIn": "cut",
+      "transitionIn": "whip",
       "transitionOut": "cut",
       "ctaEndCard": false,
       "sfx": [],
-      "beats": []
+      "beats": [
+        {
+          "at": "word:dns",
+          "action": "camera",
+          "text": "close",
+          "offsetFrames": -4,
+          "sfx": false
+        },
+        {
+          "at": "word:back",
+          "action": "camera",
+          "text": "wide",
+          "offsetFrames": -20,
+          "sfx": false
+        }
+      ]
     },
     {
       "id": "takeaway",
@@ -339,6 +396,20 @@
           "action": "emphasize",
           "offsetFrames": 0,
           "sfx": true
+        },
+        {
+          "at": "word:trip",
+          "action": "camera",
+          "text": "close",
+          "offsetFrames": -4,
+          "sfx": false
+        },
+        {
+          "at": "word:kitchen",
+          "action": "camera",
+          "text": "wide",
+          "offsetFrames": -20,
+          "sfx": false
         }
       ]
     }

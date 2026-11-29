@@ -2,12 +2,16 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import type { Scene } from "../schema";
 import { normalizeWord, type ResolvedBeat } from "../schema/beats";
+import type { CameraTarget } from "../schema/camera";
 import { useBrand } from "../components/brand/BrandContext";
 import { KineticTitle } from "../components/motion/KineticTitle";
 import { TitleCard } from "../components/motion/TitleCard";
 import { LowerThird } from "../components/motion/LowerThird";
 import { IconStack } from "../components/motion/IconStack";
 import { SwapFlash } from "../components/motion/SwapFlash";
+import { CameraStage } from "../components/motion/CameraStage";
+import { ParallaxField } from "../components/motion/ParallaxField";
+import type { CameraKey } from "../components/motion/camera";
 import { AnimatedChart } from "../components/data/AnimatedChart";
 import { ThreeDStage } from "../components/three/ThreeDStage";
 import { Character } from "../components/characters/Character";
@@ -35,6 +39,11 @@ type Props = {
   background?: ResolvedBackground;
   /** Resolved word-timed beats for this scene (see src/schema/beats.ts). */
   beats?: ResolvedBeat[];
+  /** The scene's own duration — needed by the camera engine and Ken Burns fix; useVideoConfig()
+   *  only reports the whole composition's duration from inside a per-scene Sequence. */
+  sceneDurationInFrames?: number;
+  /** Deterministic seed for this scene's camera/parallax, e.g. `${episodeSlug}:${sceneId}`. */
+  seed?: string;
 };
 
 /**
@@ -80,6 +89,8 @@ export const SceneVisual: React.FC<Props> = ({
   resolvedAssetPath,
   background,
   beats = [],
+  sceneDurationInFrames,
+  seed,
 }) => {
   const brand = useBrand();
   const frame = useCurrentFrame();
@@ -87,6 +98,9 @@ export const SceneVisual: React.FC<Props> = ({
   const text = scene.onScreenText ?? scene.narration ?? "";
   const textBeats = beats.filter((b) => b.action === "reveal" || b.action === "swap");
   const emphasisBeats = beats.filter((b) => b.action === "emphasize");
+  const cameraKeys: CameraKey[] = beats
+    .filter((b) => b.action === "camera")
+    .map((b) => ({ frame: b.frame, target: (b.text || "close") as CameraTarget }));
   const segments = foldTextSegments(text, textBeats);
   // Index-align emphasis to whichever text state is actually on screen at this frame — segments
   // can fully replace the text (swap), so token positions aren't stable across segment changes.
@@ -96,23 +110,71 @@ export const SceneVisual: React.FC<Props> = ({
   const activeTokens = activeText.split(/\s+/).filter(Boolean);
   const activeEmphasisFrames = indexBeatsByWord(activeTokens, emphasisBeats);
   const swapFrames = beats.filter((b) => b.action === "swap").map((b) => b.frame);
+  const allBeatFrames = beats.map((b) => b.frame);
+  const effectiveSeed = seed ?? scene.id;
+  const effectiveDuration = sceneDurationInFrames ?? 90;
 
-  /** Wraps content with its generated environment plate behind it, when the scene has one. */
+  /** Wraps content with its generated environment plate behind it, when the scene has one —
+   *  unchanged behaviour for character/dialogue, which don't get the new camera/depth wrapping. */
   const withBackground = (content: React.ReactNode): React.ReactNode =>
     background ? (
       <>
         <EnvironmentBackdrop
           src={background.src}
           kind={background.kind}
-          treatment={
-            "backgroundTreatment" in v ? v.backgroundTreatment : "still"
-          }
+          treatment={"backgroundTreatment" in v ? v.backgroundTreatment : "still"}
+          sceneDurationInFrames={sceneDurationInFrames}
         />
         {content}
       </>
     ) : (
       content
     );
+
+  /**
+   * Wraps motion/text/chart content in the camera primitive: far (the backdrop when present,
+   * else a brand-token wash), mid (a procedural parallax field), near (the scene's own content).
+   * Always wraps — including scenes with no background art — since two of the three benchmark
+   * episodes have none (see docs/specs/phase2-camera-engine.md finding 3).
+   */
+  const treatment = "backgroundTreatment" in v ? v.backgroundTreatment : "still";
+  const depthField = "depthField" in v ? v.depthField : "auto";
+  /** True whenever CameraStage will paint something at far depth — a title-card-style opaque
+   *  fill would otherwise hide it completely. */
+  const hasFarContent = Boolean(background) || depthField === "auto";
+
+  const withCamera = (content: React.ReactNode): React.ReactNode => {
+    const idleOnly = Boolean(background) && treatment === "ken-burns";
+
+    const far = background ? (
+      <EnvironmentBackdrop
+        src={background.src}
+        kind={background.kind}
+        treatment={treatment}
+        sceneDurationInFrames={sceneDurationInFrames}
+      />
+    ) : depthField === "auto" ? (
+      <ParallaxField seed={effectiveSeed} variant="wash" />
+    ) : undefined;
+
+    const mid =
+      depthField === "auto" ? (
+        <ParallaxField seed={effectiveSeed} variant="blobs" beatFrames={allBeatFrames} />
+      ) : undefined;
+
+    return (
+      <CameraStage
+        keys={cameraKeys}
+        sceneDurationInFrames={effectiveDuration}
+        seed={effectiveSeed}
+        idleOnly={idleOnly}
+        far={far}
+        mid={mid}
+      >
+        {content}
+      </CameraStage>
+    );
+  };
 
   switch (v.mode) {
     case "motion": {
@@ -126,7 +188,7 @@ export const SceneVisual: React.FC<Props> = ({
       ) : v.template === "title-card" ? (
         <TitleCard
           title={text}
-          transparent={Boolean(background)}
+          transparent={hasFarContent}
           segments={segments}
           emphasisFrames={activeEmphasisFrames}
         />
@@ -140,7 +202,7 @@ export const SceneVisual: React.FC<Props> = ({
           }))}
         />
       );
-      return withBackground(
+      return withCamera(
         <>
           {visual}
           {swapFrames.length > 0 && <SwapFlash beatFrames={swapFrames} />}
@@ -149,20 +211,25 @@ export const SceneVisual: React.FC<Props> = ({
     }
 
     case "text":
-      return (
+      return withCamera(
         <>
-          <TitleCard title={text} segments={segments} emphasisFrames={activeEmphasisFrames} />
+          <TitleCard
+            title={text}
+            transparent={hasFarContent}
+            segments={segments}
+            emphasisFrames={activeEmphasisFrames}
+          />
           {swapFrames.length > 0 && <SwapFlash beatFrames={swapFrames} />}
         </>
       );
 
     case "chart":
-      return (
+      return withCamera(
         <AnimatedChart
           chartType={v.chartType}
           data={v.data ?? []}
           annotations={v.annotations}
-        />
+        />,
       );
 
     case "character": {
@@ -211,6 +278,7 @@ export const SceneVisual: React.FC<Props> = ({
         <ThreeDStage
           cameraPreset={v.cameraPreset}
           lightingPreset={v.lightingPreset as "studio" | "dramatic" | "flat"}
+          sceneDurationInFrames={sceneDurationInFrames}
         >
           <mesh>
             <boxGeometry args={[1, 1, 1]} />

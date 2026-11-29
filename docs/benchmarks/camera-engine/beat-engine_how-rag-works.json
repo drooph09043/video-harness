@@ -1,0 +1,31 @@
+{
+  "file": "docs\\benchmarks\\beat-engine\\renders\\how-rag-works.mp4",
+  "label": "beat-engine",
+  "duration_s": 31.3,
+  "width": 1080,
+  "height": 1920,
+  "fps": 30.0,
+  "has_audio": true,
+  "visual_novelty_pct": 19.4,
+  "static_pct": 74.2,
+  "dead_hold_count": 7,
+  "dead_hold_total_s": 20.7,
+  "longest_static_s": 4.3,
+  "motion_energy_mean": 1.75,
+  "motion_energy_cv": 2.23,
+  "full_frame_motion_pct": 15.1,
+  "cuts": 0,
+  "cuts_per_min": 0.0,
+  "black_s": 0,
+  "integrated_lufs": -14.1,
+  "true_peak_dbtp": -0.0,
+  "loudness_range_lu": 1.8,
+  "silence_pct": 0.0,
+  "flags": [
+    "static>15% (slide-like)",
+    "7 dead holds >1.5s",
+    "low visual novelty (same picture second to second)",
+    "little camera/parallax motion",
+    "few visual changes (<8 cuts/min)"
+  ]
+}

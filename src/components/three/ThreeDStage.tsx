@@ -1,7 +1,7 @@
 import React from "react";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
-import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { useBrand } from "../brand/BrandContext";
 
 export type CameraPreset = "orbit" | "dolly" | "push-in";
@@ -10,23 +10,33 @@ export type LightingPreset = "studio" | "dramatic" | "flat";
 type Props = {
   cameraPreset?: CameraPreset;
   lightingPreset?: LightingPreset;
+  /** The *scene's* duration, not the composition's — see EnvironmentBackdrop's identical fix.
+   *  Not exercised by any current benchmark episode (none uses mode: "3d"). */
+  sceneDurationInFrames?: number;
   /** The 3D scene content: meshes, groups, or a loaded GLB model. */
   children: React.ReactNode;
 };
 
-const CameraRig: React.FC<{ preset: CameraPreset }> = ({ preset }) => {
+const CameraRig: React.FC<{ preset: CameraPreset; sceneDurationInFrames?: number }> = ({
+  preset,
+  sceneDurationInFrames,
+}) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const { camera } = useThree();
-  const t = frame / Math.max(durationInFrames - 1, 1);
+  const span = sceneDurationInFrames ?? durationInFrames;
+  const t = frame / Math.max(span - 1, 1);
 
   if (preset === "orbit") {
+    // Constant angular velocity is correct for a full-revolution orbit — no easing.
     const angle = t * Math.PI * 2;
     camera.position.set(Math.sin(angle) * 5, 2, Math.cos(angle) * 5);
   } else if (preset === "dolly") {
-    camera.position.set(interpolate(t, [0, 1], [-4, 4]), 1.5, 5);
+    const eased = Easing.inOut(Easing.cubic)(Math.min(Math.max(t, 0), 1));
+    camera.position.set(interpolate(eased, [0, 1], [-4, 4]), 1.5, 5);
   } else {
-    camera.position.set(0, 1, interpolate(t, [0, 1], [8, 3]));
+    const eased = Easing.inOut(Easing.cubic)(Math.min(Math.max(t, 0), 1));
+    camera.position.set(0, 1, interpolate(eased, [0, 1], [8, 3]));
   }
   camera.lookAt(0, 0, 0);
   camera.updateProjectionMatrix();
@@ -58,6 +68,7 @@ const Lighting: React.FC<{ preset: LightingPreset }> = ({ preset }) => {
 export const ThreeDStage: React.FC<Props> = ({
   cameraPreset = "orbit",
   lightingPreset = "studio",
+  sceneDurationInFrames,
   children,
 }) => {
   const { width, height } = useVideoConfig();
@@ -69,7 +80,7 @@ export const ThreeDStage: React.FC<Props> = ({
       height={height}
       style={{ backgroundColor: brand.colors.background }}
     >
-      <CameraRig preset={cameraPreset} />
+      <CameraRig preset={cameraPreset} sceneDurationInFrames={sceneDurationInFrames} />
       <Lighting preset={lightingPreset} />
       {children}
     </ThreeCanvas>

@@ -4,6 +4,7 @@ import type { Episode } from "./episode";
 import type { Cast } from "./cast";
 import { FORMATS } from "../formats";
 import { normalizeWord, parseAnchor, resolveBeat, type TimedWord } from "./beats";
+import { MOVE_FRAMES } from "../components/motion/camera";
 
 export type ValidationResult = { errors: string[]; warnings: string[] };
 
@@ -395,6 +396,9 @@ function checkBeatAnchors(episode: Episode, ctx: RuleContext, errors: string[]) 
 }
 
 const BEAT_RENDERABLE_TEMPLATES = new Set(["kinetic-title", "title-card", "lower-third"]);
+// `camera` beats render on any motion template (including icon-stack), plus text and chart —
+// CameraStage wraps all three (see NO_CAMERA_MODES below for the inverse). `reveal`/`swap`/
+// `emphasize` keep the narrower BEAT_RENDERABLE_TEMPLATES list.
 
 function checkBeatCoverage(episode: Episode, ctx: RuleContext, warnings: string[]) {
   const sceneWords = loadSceneWords(ctx);
@@ -404,17 +408,13 @@ function checkBeatCoverage(episode: Episode, ctx: RuleContext, warnings: string[
     const v = scene.visual;
     const hasRenderer =
       v.mode === "text" || (v.mode === "motion" && BEAT_RENDERABLE_TEMPLATES.has(v.template));
+    const nonCameraBeats = beats.filter((b) => b.action !== "camera");
 
-    if (beats.length && !hasRenderer) {
+    if (nonCameraBeats.length && !hasRenderer) {
       warnings.push(`scene "${scene.id}": no beat renderer for this template in Phase 1`);
     }
 
     for (const beat of beats) {
-      if (beat.action === "camera") {
-        warnings.push(
-          `scene "${scene.id}": beat "${beat.at}" is a camera action — has no renderer until Phase 2; it will resolve but draw nothing`,
-        );
-      }
       if (
         (beat.action === "reveal" || beat.action === "swap") &&
         beat.text &&
@@ -457,8 +457,12 @@ function checkBeatCoverage(episode: Episode, ctx: RuleContext, warnings: string[
       scene.durationInFrames !== undefined &&
       scene.durationInFrames > 45
     ) {
+      const depthField = "depthField" in v ? v.depthField : "auto";
+      const seconds = (scene.durationInFrames / ctx.fps).toFixed(1);
       warnings.push(
-        `scene "${scene.id}": holds for ${(scene.durationInFrames / ctx.fps).toFixed(1)}s with no beats`,
+        depthField === "auto"
+          ? `scene "${scene.id}": holds for ${seconds}s with no beats; relies on idle camera motion only`
+          : `scene "${scene.id}": holds for ${seconds}s with no beats`,
       );
     }
 
@@ -472,6 +476,105 @@ function checkBeatCoverage(episode: Episode, ctx: RuleContext, warnings: string[
           `scene "${scene.id}": sfx cue from beat ${cue.fromBeat} is stale (frame ${cue.startFrame} vs. resolved ${result.beat.frame}) — re-run \`beats\``,
         );
       }
+    }
+  }
+}
+
+/** Visual modes with no CameraStage wrapping in Phase 2 (see SceneVisual.tsx's withCamera). */
+const NO_CAMERA_MODES = new Set(["3d", "diagram", "product", "broll", "character", "dialogue"]);
+
+function checkCameraBeats(episode: Episode, ctx: RuleContext, errors: string[], warnings: string[]) {
+  const sceneWords = loadSceneWords(ctx);
+
+  for (const scene of episode.scenes) {
+    const beats = scene.beats ?? [];
+    const cameraBeats = beats.filter((b) => b.action === "camera");
+    if (!cameraBeats.length) continue;
+
+    const v = scene.visual;
+    if (NO_CAMERA_MODES.has(v.mode)) {
+      errors.push(`scene "${scene.id}": no camera renderer for this visual mode ("${v.mode}")`);
+    }
+
+    if (cameraBeats.length > 4) {
+      warnings.push(
+        `scene "${scene.id}": ${cameraBeats.length} camera beats — a move every ~1.5s reads as a handheld wobble`,
+      );
+    }
+
+    const words = sceneWords[scene.id] ?? [];
+    const resolved = cameraBeats
+      .map((beat) => ({ beat, result: resolveBeat(beat, 0, words) }))
+      .filter((r): r is { beat: typeof r.beat; result: Extract<typeof r.result, { ok: true }> } => r.result.ok)
+      .sort((a, b) => a.result.beat.frame - b.result.beat.frame);
+
+    for (let i = 1; i < resolved.length; i++) {
+      const gap = resolved[i].result.beat.frame - resolved[i - 1].result.beat.frame;
+      if (gap < MOVE_FRAMES) {
+        warnings.push(
+          `scene "${scene.id}": camera beats "${resolved[i - 1].beat.at}" and "${resolved[i].beat.at}" resolve ${gap} frame(s) apart — the second move interrupts the first; they will read as a jitter, not two moves`,
+        );
+      }
+    }
+
+    if (scene.durationInFrames !== undefined) {
+      for (const { beat, result } of resolved) {
+        if (result.beat.frame > scene.durationInFrames - MOVE_FRAMES) {
+          warnings.push(
+            `scene "${scene.id}": camera beat "${beat.at}" resolves within ${MOVE_FRAMES} frames of the scene end — the move never completes`,
+          );
+        }
+      }
+    }
+  }
+}
+
+function checkDepthCoverage(episode: Episode, warnings: string[]) {
+  for (const scene of episode.scenes) {
+    const v = scene.visual;
+    const depthField = "depthField" in v ? v.depthField : "auto";
+    const hasBackground = "backgroundAssetPath" in v && Boolean(v.backgroundAssetPath);
+    if (
+      depthField === "off" &&
+      !hasBackground &&
+      scene.durationInFrames !== undefined &&
+      scene.durationInFrames > 45
+    ) {
+      warnings.push(
+        `scene "${scene.id}": depthField is "off" with no background asset — nothing on the far or mid plane can move; this scene will score as static`,
+      );
+    }
+  }
+}
+
+function checkTransitions(episode: Episode, warnings: string[]) {
+  const scenes = episode.scenes;
+  for (let i = 0; i < scenes.length; i++) {
+    const scene = scenes[i];
+    const next = scenes[i + 1];
+
+    if (scene.transitionOut === "whip" && !next) {
+      warnings.push(`scene "${scene.id}": transitionOut "whip" on the last scene — nothing follows to catch the whip`);
+    }
+    if (scene.transitionOut === "whip" && next && next.transitionIn !== "whip") {
+      warnings.push(
+        `scene "${scene.id}" -> "${next.id}": transitionOut "whip" but the next scene's transitionIn is "${next.transitionIn}" — an unmotivated half-whip`,
+      );
+    }
+    if (next && next.transitionIn === "whip" && scene.transitionOut !== "whip") {
+      warnings.push(
+        `scene "${scene.id}" -> "${next.id}": transitionIn "whip" but the previous scene's transitionOut is "${scene.transitionOut}" — an unmotivated half-whip`,
+      );
+    }
+    if (
+      scene.transitionOut &&
+      scene.transitionOut !== "cut" &&
+      scene.durationInFrames !== undefined &&
+      scene.durationInFrames < 36
+    ) {
+      warnings.push(
+        `scene "${scene.id}": transitionOut "${scene.transitionOut}" on a ${scene.durationInFrames}-frame scene — the out effect eats a third of the scene`,
+      );
     }
   }
 }
@@ -496,6 +599,9 @@ export const validateEpisodeRules = (
   checkAdRules(episode, ctx, errors, warnings);
   checkBeatAnchors(episode, ctx, errors);
   checkBeatCoverage(episode, ctx, warnings);
+  checkCameraBeats(episode, ctx, errors, warnings);
+  checkDepthCoverage(episode, warnings);
+  checkTransitions(episode, warnings);
 
   return { errors, warnings };
 };

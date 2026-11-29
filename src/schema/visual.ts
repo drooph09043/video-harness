@@ -19,6 +19,9 @@ export type VisualMode = z.infer<typeof visualModeSchema>;
 const generatedBackground = {
   backgroundAssetPath: z.string().optional(),
   backgroundTreatment: z.enum(["still", "ken-burns", "loop"]).default("still"),
+  /** "auto" renders the procedural depth/parallax field behind this scene's content (see
+   *  src/components/motion/ParallaxField.tsx); "off" leaves far/mid empty. */
+  depthField: z.enum(["auto", "off"]).default("auto"),
 };
 
 const characterVisual = z.object({
@@ -50,6 +53,7 @@ const chartVisual = z.object({
   data: z.array(z.object({ label: z.string(), value: z.number() })).optional(),
   csvPath: z.string().optional(),
   annotations: z.array(z.string()).default([]),
+  depthField: z.enum(["auto", "off"]).default("auto"),
 });
 
 const threeDVisual = z.object({
@@ -81,6 +85,7 @@ const textVisual = z.object({
   mode: z.literal("text"),
   background: z.enum(["solid", "gradient", "image"]).default("solid"),
   backgroundAssetPath: z.string().optional(),
+  depthField: z.enum(["auto", "off"]).default("auto"),
 });
 
 export const visualSchema = z.discriminatedUnion("mode", [

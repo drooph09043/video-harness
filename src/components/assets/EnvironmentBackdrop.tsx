@@ -1,6 +1,7 @@
 import React from "react";
 import {
   AbsoluteFill,
+  Easing,
   Img,
   OffthreadVideo,
   interpolate,
@@ -14,6 +15,12 @@ type Props = {
   src: string;
   kind: "image" | "video";
   treatment?: "still" | "ken-burns" | "loop";
+  /** The *scene's* duration, not the composition's. useVideoConfig().durationInFrames is the
+   *  whole composition (this renders inside a per-scene Sequence), which made the ken-burns
+   *  range unreachable — a 239-frame scene in a 968-frame composition only reached scale 1.0198.
+   *  Falls back to the composition duration when omitted, which is wrong inside a Sequence —
+   *  always pass this when rendering as part of an episode. */
+  sceneDurationInFrames?: number;
 };
 
 /**
@@ -25,17 +32,24 @@ export const EnvironmentBackdrop: React.FC<Props> = ({
   src,
   kind,
   treatment = "still",
+  sceneDurationInFrames,
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
+  const span = sceneDurationInFrames ?? durationInFrames;
+  const kenBurnsOpts = {
+    easing: Easing.inOut(Easing.cubic),
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  } as const;
 
   const scale =
     treatment === "ken-burns"
-      ? interpolate(frame, [0, durationInFrames], [1, 1.08])
+      ? interpolate(frame, [0, span], [1, 1.08], kenBurnsOpts)
       : 1;
   const translateX =
     treatment === "ken-burns"
-      ? interpolate(frame, [0, durationInFrames], [0, -16])
+      ? interpolate(frame, [0, span], [0, -16], kenBurnsOpts)
       : 0;
   const style: React.CSSProperties = {
     width: "100%",

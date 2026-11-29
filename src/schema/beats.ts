@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cameraTargetSchema, CAMERA_TARGETS_LIST } from "./camera";
 
 export const beatActionSchema = z.enum(["reveal", "swap", "emphasize", "camera"]);
 export type BeatAction = z.infer<typeof beatActionSchema>;
@@ -31,6 +32,17 @@ export const sceneBeatSchema = z
         path: ["at"],
         message:
           "emphasize beats need a word: anchor (there is no word to emphasize at a bare frame)",
+      });
+    }
+    if (
+      beat.action === "camera" &&
+      beat.text &&
+      !cameraTargetSchema.safeParse(beat.text).success
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["text"],
+        message: `camera beat target "${beat.text}" is not one of: ${CAMERA_TARGETS_LIST}`,
       });
     }
   });
