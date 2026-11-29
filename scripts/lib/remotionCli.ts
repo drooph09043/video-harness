@@ -14,6 +14,7 @@ import {
   loadEpisode,
   musicPathFor,
   resolvedAssetPathsFor,
+  resolvedBeatsFor,
   sfxPathsFor,
 } from "./renderProps";
 import { run } from "./exec";
@@ -27,6 +28,7 @@ export const buildEpisodeProps = async (
   ensurePublicLinks();
   const episode = loadEpisode(slug);
   const brand = await loadBrand(episode.brand);
+  const captionWords = loadCaptionWords(slug, episode);
   return {
     episode,
     brand,
@@ -37,7 +39,8 @@ export const buildEpisodeProps = async (
     resolvedAssetPaths: resolvedAssetPathsFor(slug, episode),
     backgroundAssetPaths: backgroundAssetPathsFor(episode),
     audioPaths: audioPathsFor(slug, episode),
-    captionWords: loadCaptionWords(slug, episode),
+    captionWords,
+    resolvedBeats: resolvedBeatsFor(episode, captionWords),
     musicPath: musicPathFor(episode),
     sfxPaths: sfxPathsFor(episode),
   };

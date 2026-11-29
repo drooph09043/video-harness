@@ -314,3 +314,184 @@ describe("checkAdRules", () => {
     expect(errors.some((e) => e.includes("licensed") || e.includes("sourced"))).toBe(false);
   });
 });
+
+describe("checkBeatAnchors", () => {
+  const sceneWithBeats = (beats: unknown[], narration = "send the request now") => ({
+    id: "s1",
+    narration,
+    visual: { mode: "text", background: "solid" },
+    characters: [],
+    sfx: [],
+    beats,
+    transitionIn: "cut",
+    transitionOut: "cut",
+    ctaEndCard: false,
+  }) as unknown as Episode["scenes"][number];
+
+  it("errors when a word anchor does not appear in the scene's narration", () => {
+    const episode = baseEpisode({
+      scenes: [sceneWithBeats([{ at: "word:banana", action: "emphasize", offsetFrames: 0, sfx: true }])],
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("banana") && e.includes("does not appear"))).toBe(true);
+  });
+
+  it("errors when a word anchor has no narration to match against", () => {
+    const episode = baseEpisode({
+      scenes: [sceneWithBeats([{ at: "word:request", action: "emphasize", offsetFrames: 0, sfx: true }], "")],
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("needs narration"))).toBe(true);
+  });
+
+  it("errors when #n exceeds the occurrences in the narration", () => {
+    const episode = baseEpisode({
+      scenes: [
+        sceneWithBeats([{ at: "word:the#5", action: "emphasize", offsetFrames: 0, sfx: true }], "the cat and the dog"),
+      ],
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("occurrence 5"))).toBe(true);
+  });
+
+  it("passes a word anchor that matches the narration, when no transcript exists yet", () => {
+    const episode = baseEpisode({
+      scenes: [sceneWithBeats([{ at: "word:request", action: "emphasize", offsetFrames: 0, sfx: true }])],
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors).toEqual([]);
+  });
+
+  it("errors with nearest-word suggestions when the real transcript doesn't match", () => {
+    const captionsTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-beats-captions-"));
+    fs.writeFileSync(
+      path.join(captionsTmpDir, "words.json"),
+      JSON.stringify({
+        s1: [
+          { text: "send", start: 0, end: 0.3 },
+          { text: "the", start: 0.3, end: 0.4 },
+          { text: "request", start: 0.4, end: 0.8 },
+          { text: "soon.", start: 0.8, end: 1.1 },
+        ],
+      }),
+    );
+    const episode = baseEpisode({
+      scenes: [sceneWithBeats([{ at: "word:now", action: "emphasize", offsetFrames: 0, sfx: true }], "send the request now")],
+    });
+    const ctx: RuleContext = { ...baseCtx, captionsDir: captionsTmpDir };
+    const { errors } = validateEpisodeRules(episode, ctx);
+    expect(errors.some((e) => e.includes("does not match the real transcript"))).toBe(true);
+  });
+});
+
+describe("checkBeatCoverage", () => {
+  const sceneWithBeats = (beats: unknown[], extra: Record<string, unknown> = {}) => ({
+    id: "s1",
+    narration: "send the request now",
+    visual: { mode: "text", background: "solid" },
+    characters: [],
+    sfx: [],
+    beats,
+    transitionIn: "cut",
+    transitionOut: "cut",
+    ctaEndCard: false,
+    ...extra,
+  }) as unknown as Episode["scenes"][number];
+
+  it("warns on a camera action, since it has no renderer until Phase 2", () => {
+    const episode = baseEpisode({
+      scenes: [sceneWithBeats([{ at: "word:request", action: "camera", offsetFrames: 0, sfx: true }])],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("camera") && w.includes("Phase 2"))).toBe(true);
+  });
+
+  it("warns when beats are declared on a template with no beat renderer", () => {
+    const episode = baseEpisode({
+      scenes: [
+        {
+          id: "s1",
+          narration: "send the request now",
+          visual: { mode: "chart", chartType: "bar", data: [{ label: "a", value: 1 }] },
+          characters: [],
+          sfx: [],
+          beats: [{ at: "word:request", action: "emphasize", offsetFrames: 0, sfx: true }],
+          transitionIn: "cut",
+          transitionOut: "cut",
+          ctaEndCard: false,
+        } as unknown as Episode["scenes"][number],
+      ],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("no beat renderer"))).toBe(true);
+  });
+
+  it("warns when a reveal/swap beat's text is longer than 5 words", () => {
+    const episode = baseEpisode({
+      scenes: [
+        sceneWithBeats([
+          { at: "word:request", action: "swap", text: "this is way too many words here", offsetFrames: 0, sfx: true },
+        ]),
+      ],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("longer than 5 words"))).toBe(true);
+  });
+
+  it("warns on an un-indexed anchor that matches more than one word", () => {
+    const episode = baseEpisode({
+      scenes: [
+        sceneWithBeats([{ at: "word:the", action: "emphasize", offsetFrames: 0, sfx: true }], {
+          narration: "the cat and the dog",
+        }),
+      ],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("add #n to be explicit"))).toBe(true);
+  });
+
+  it("warns when a beat-renderable scene over 45 frames has zero beats", () => {
+    const episode = baseEpisode({
+      scenes: [sceneWithBeats([], { durationInFrames: 90 })],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("holds for") && w.includes("no beats"))).toBe(true);
+  });
+
+  it("does not warn about a short beat-less scene", () => {
+    const episode = baseEpisode({
+      scenes: [sceneWithBeats([], { durationInFrames: 30 })],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("holds for"))).toBe(false);
+  });
+
+  it("warns when a generated sfx cue's startFrame is stale relative to the current resolution", () => {
+    const captionsTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rules-test-beats-stale-"));
+    fs.writeFileSync(
+      path.join(captionsTmpDir, "words.json"),
+      JSON.stringify({
+        s1: [
+          { text: "send", start: 0, end: 0.3 },
+          { text: "the", start: 0.3, end: 0.4 },
+          { text: "request", start: 0.4, end: 0.8 },
+          { text: "now.", start: 0.8, end: 1.1 },
+        ],
+      }),
+    );
+    const episode = baseEpisode({
+      scenes: [
+        sceneWithBeats(
+          [{ at: "word:request", action: "swap", text: "API", offsetFrames: 0, sfx: true }],
+          {
+            durationInFrames: 90,
+            sfx: [{ brief: "soft whoosh transition", startFrame: 999, volume: 0.6, fromBeat: "0" }],
+          },
+        ),
+      ],
+    });
+    const ctx: RuleContext = { ...baseCtx, captionsDir: captionsTmpDir };
+    const { warnings } = validateEpisodeRules(episode, ctx);
+    expect(warnings.some((w) => w.includes("stale") && w.includes("re-run"))).toBe(true);
+  });
+});

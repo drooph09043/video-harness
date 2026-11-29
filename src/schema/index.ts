@@ -6,6 +6,7 @@ import {
 } from "./rules";
 
 export * from "./visual";
+export * from "./beats";
 export * from "./scene";
 export * from "./cast";
 export * from "./episode";

@@ -28,7 +28,21 @@
       "transitionIn": "fade",
       "transitionOut": "cut",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [],
+      "beats": [
+        {
+          "at": "word:custom",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:wiring",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        }
+      ]
     },
     {
       "id": "beat-1",
@@ -43,7 +57,66 @@
       "transitionIn": "cut",
       "transitionOut": "cut",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 119,
+          "volume": 0.6,
+          "fromBeat": "4",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:mcp",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:every#1",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:assistant",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:needed",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:connector",
+          "action": "swap",
+          "text": "A CUSTOM CONNECTOR",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:single",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:tool",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:talked",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        }
+      ]
     },
     {
       "id": "beat-2",
@@ -64,6 +137,46 @@
           "startFrame": 0,
           "volume": 1,
           "src": "assets/sfx/electrical-plug-click/39541.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 45,
+          "volume": 0.6,
+          "fromBeat": "1",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:standard",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": false
+        },
+        {
+          "at": "word:plug",
+          "action": "swap",
+          "text": "ONE STANDARD PLUG",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:assistant",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": false
+        },
+        {
+          "at": "word:tool",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": false
+        },
+        {
+          "at": "word:socket",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": false
         }
       ]
     },
@@ -80,7 +193,74 @@
       "transitionIn": "slide",
       "transitionOut": "cut",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 40,
+          "volume": 0.6,
+          "fromBeat": "1",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 169,
+          "volume": 0.6,
+          "fromBeat": "6",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:asks",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:available",
+          "action": "swap",
+          "text": "WHAT'S AVAILABLE?",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:server",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:tools",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:back",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:one#1",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:menu",
+          "action": "swap",
+          "text": "LIKE A MENU",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:read",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        }
+      ]
     },
     {
       "id": "beat-4",
@@ -101,6 +281,66 @@
           "startFrame": 0,
           "volume": 1,
           "src": "assets/sfx/notification-ping/878433.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 64,
+          "volume": 0.6,
+          "fromBeat": "2",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 187,
+          "volume": 0.6,
+          "fromBeat": "6",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:picks",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:sends",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:request",
+          "action": "swap",
+          "text": "A REQUEST",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:shape",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:time",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:assistant#2",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:tool#2",
+          "action": "swap",
+          "text": "ANY TOOL",
+          "offsetFrames": 0,
+          "sfx": true
         }
       ]
     },
@@ -117,7 +357,50 @@
       "transitionIn": "fade",
       "transitionOut": "fade",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 7,
+          "volume": 0.6,
+          "fromBeat": "0",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 90,
+          "volume": 0.6,
+          "fromBeat": "3",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:protocol",
+          "action": "swap",
+          "text": "ONE PROTOCOL",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:tools",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:mcp",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:standardizes",
+          "action": "swap",
+          "text": "MCP STANDARDIZES IT ALL",
+          "offsetFrames": 0,
+          "sfx": true
+        }
+      ]
     }
   ]
 }

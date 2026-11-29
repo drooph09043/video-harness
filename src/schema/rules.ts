@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Episode } from "./episode";
 import type { Cast } from "./cast";
 import { FORMATS } from "../formats";
+import { normalizeWord, parseAnchor, resolveBeat, type TimedWord } from "./beats";
 
 export type ValidationResult = { errors: string[]; warnings: string[] };
 
@@ -296,6 +297,185 @@ function checkAdRules(
   }
 }
 
+/** Minimal edit distance, used only to suggest near-miss transcript words in an error message. */
+function levenshtein(a: string, b: string): number {
+  const dp: number[][] = Array.from({ length: a.length + 1 }, (_, i) =>
+    Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
+  );
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] =
+        a[i - 1] === b[j - 1]
+          ? dp[i - 1][j - 1]
+          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+const nearestWords = (target: string, pool: string[], count = 3): string[] =>
+  Array.from(new Set(pool))
+    .sort((a, b) => levenshtein(target, a) - levenshtein(target, b))
+    .slice(0, count);
+
+type SceneWords = Record<string, TimedWord[]>;
+
+/** Reads captions/words.json the same way scripts/lib/renderProps.ts's loadCaptionWords does,
+ *  but rules.ts can't import from scripts/ (see src/schema/beats.ts's module boundary note). */
+function loadSceneWords(ctx: RuleContext): SceneWords {
+  const wordsPath = path.join(ctx.captionsDir, "words.json");
+  if (!fileExists(wordsPath)) return {};
+  try {
+    const raw = JSON.parse(fs.readFileSync(wordsPath, "utf8")) as Record<
+      string,
+      { text: string; start: number; end: number }[]
+    >;
+    const out: SceneWords = {};
+    for (const [sceneId, words] of Object.entries(raw)) {
+      out[sceneId] = words.map((w) => ({
+        text: w.text,
+        startFrame: Math.round(w.start * ctx.fps),
+        endFrame: Math.round(w.end * ctx.fps),
+      }));
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function checkBeatAnchors(episode: Episode, ctx: RuleContext, errors: string[]) {
+  const sceneWords = loadSceneWords(ctx);
+
+  for (const scene of episode.scenes) {
+    for (const beat of scene.beats ?? []) {
+      const anchor = parseAnchor(beat.at);
+      if (anchor.kind !== "word") continue;
+
+      if (!scene.narration) {
+        errors.push(
+          `scene "${scene.id}": beat anchor "${beat.at}" needs narration, but this scene has none`,
+        );
+        continue;
+      }
+
+      const narrationWords = scene.narration
+        .split(/\s+/)
+        .map(normalizeWord)
+        .filter(Boolean);
+      const narrationMatches = narrationWords.filter((w) => w === anchor.word).length;
+      if (narrationMatches === 0) {
+        errors.push(
+          `scene "${scene.id}": beat anchor "${beat.at}" — "${anchor.word}" does not appear in this scene's narration`,
+        );
+        continue;
+      }
+      if (anchor.occurrence > narrationMatches) {
+        errors.push(
+          `scene "${scene.id}": beat anchor "${beat.at}" asks for occurrence ${anchor.occurrence}, but "${anchor.word}" appears ${narrationMatches} time(s) in the narration`,
+        );
+        continue;
+      }
+
+      const words = sceneWords[scene.id];
+      if (!words) continue; // transcript not generated yet — narration-level check above is all we can do.
+
+      const result = resolveBeat(beat, 0, words);
+      if (!result.ok) {
+        const nearest = nearestWords(
+          anchor.word,
+          words.map((w) => normalizeWord(w.text)).filter(Boolean),
+        );
+        errors.push(
+          `scene "${scene.id}": beat anchor "${beat.at}" does not match the real transcript (captions/words.json) — ${result.detail}. Nearest transcript words: ${nearest.join(", ") || "(none)"}`,
+        );
+      }
+    }
+  }
+}
+
+const BEAT_RENDERABLE_TEMPLATES = new Set(["kinetic-title", "title-card", "lower-third"]);
+
+function checkBeatCoverage(episode: Episode, ctx: RuleContext, warnings: string[]) {
+  const sceneWords = loadSceneWords(ctx);
+
+  for (const scene of episode.scenes) {
+    const beats = scene.beats ?? [];
+    const v = scene.visual;
+    const hasRenderer =
+      v.mode === "text" || (v.mode === "motion" && BEAT_RENDERABLE_TEMPLATES.has(v.template));
+
+    if (beats.length && !hasRenderer) {
+      warnings.push(`scene "${scene.id}": no beat renderer for this template in Phase 1`);
+    }
+
+    for (const beat of beats) {
+      if (beat.action === "camera") {
+        warnings.push(
+          `scene "${scene.id}": beat "${beat.at}" is a camera action — has no renderer until Phase 2; it will resolve but draw nothing`,
+        );
+      }
+      if (
+        (beat.action === "reveal" || beat.action === "swap") &&
+        beat.text &&
+        beat.text.split(/\s+/).filter(Boolean).length > 5
+      ) {
+        warnings.push(
+          `scene "${scene.id}": beat "${beat.at}" text is longer than 5 words — on-screen text should be a keyword, not a sentence`,
+        );
+      }
+
+      const anchor = parseAnchor(beat.at);
+      if (anchor.kind === "word" && !beat.at.includes("#") && scene.narration) {
+        const count = scene.narration
+          .split(/\s+/)
+          .map(normalizeWord)
+          .filter((w) => w === anchor.word).length;
+        if (count > 1) {
+          warnings.push(
+            `scene "${scene.id}": beat anchor "${beat.at}" matches ${count} words — add #n to be explicit`,
+          );
+        }
+      }
+    }
+
+    const words = sceneWords[scene.id] ?? [];
+    for (const beat of beats) {
+      const result = resolveBeat(beat, 0, words);
+      if (
+        result.ok &&
+        scene.durationInFrames !== undefined &&
+        (result.beat.frame < 0 || result.beat.frame >= scene.durationInFrames)
+      ) {
+        warnings.push(`scene "${scene.id}": beat "${beat.at}" never fires (resolves outside the scene)`);
+      }
+    }
+
+    if (
+      hasRenderer &&
+      beats.length === 0 &&
+      scene.durationInFrames !== undefined &&
+      scene.durationInFrames > 45
+    ) {
+      warnings.push(
+        `scene "${scene.id}": holds for ${(scene.durationInFrames / ctx.fps).toFixed(1)}s with no beats`,
+      );
+    }
+
+    for (const cue of scene.sfx) {
+      if (!cue.fromBeat) continue;
+      const beat = beats[Number(cue.fromBeat)];
+      if (!beat) continue;
+      const result = resolveBeat(beat, Number(cue.fromBeat), words);
+      if (result.ok && result.beat.frame !== cue.startFrame) {
+        warnings.push(
+          `scene "${scene.id}": sfx cue from beat ${cue.fromBeat} is stale (frame ${cue.startFrame} vs. resolved ${result.beat.frame}) — re-run \`beats\``,
+        );
+      }
+    }
+  }
+}
+
 /** Business rules that need filesystem/cast/license context, beyond what zod alone can check. */
 export const validateEpisodeRules = (
   episode: Episode,
@@ -314,6 +494,8 @@ export const validateEpisodeRules = (
   checkAttribution(episode, ctx, errors);
   check3dAssets(episode, ctx, errors);
   checkAdRules(episode, ctx, errors, warnings);
+  checkBeatAnchors(episode, ctx, errors);
+  checkBeatCoverage(episode, ctx, warnings);
 
   return { errors, warnings };
 };

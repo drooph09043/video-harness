@@ -6,6 +6,7 @@ try {
 
 import { all } from "./commands/all";
 import { asset } from "./commands/asset";
+import { beats } from "./commands/beats";
 import { brandNew } from "./commands/brand";
 import { captions } from "./commands/captions";
 import { characterNew } from "./commands/character";
@@ -28,6 +29,7 @@ const USAGE = `Usage: npm run reel -- <subcommand> [args]
   tts <slug>                           synthesize narration/dialogue audio
   lipsync <slug>                       Rhubarb mouth shapes for on-screen speakers
   captions <slug>                      word-timed captions + .srt export
+  beats <slug>                         resolve scene.beats[] + auto-add their SFX cues
   manim <slug>                         render referenced Manim scripts
   sfx <slug>                           source licensed sound effects from Freesound
   music <slug>                         source + fit a licensed music track from Freesound
@@ -53,6 +55,7 @@ const SLUG_COMMANDS = new Set([
   "tts",
   "lipsync",
   "captions",
+  "beats",
   "manim",
   "sfx",
   "music",
@@ -95,6 +98,10 @@ async function main(): Promise<void> {
 
     case "captions":
       ok = captions(rest[0]);
+      break;
+
+    case "beats":
+      ok = beats(rest[0]);
       break;
 
     case "manim":

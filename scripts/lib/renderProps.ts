@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { episodeSchema, type Episode } from "../../src/schema";
+import { episodeSchema, resolveBeats, type Episode, type ResolvedBeat } from "../../src/schema";
 import type { CaptionWord } from "../../src/components/captions/Caption";
 import { readStoryboard } from "./storyboard";
 import {
@@ -56,6 +56,25 @@ export const loadCaptionWords = (
       startFrame: Math.round(w.start * 30),
       endFrame: Math.round(w.end * 30),
     }));
+  }
+  return out;
+};
+
+/**
+ * Per-scene beats resolved against captions/words.json. Empty for any scene whose words aren't
+ * available yet, so pre-`tts` stills render exactly as they do today. Takes the already-loaded
+ * captionWords map rather than re-reading the file, since buildEpisodeProps computes
+ * loadCaptionWords once for captions and this reuses it.
+ */
+export const resolvedBeatsFor = (
+  episode: Episode,
+  captionWords: Record<string, CaptionWord[]>,
+): Record<string, ResolvedBeat[]> => {
+  const out: Record<string, ResolvedBeat[]> = {};
+  for (const scene of episode.scenes) {
+    if (!scene.beats.length) continue;
+    const resolved = resolveBeats(scene.beats, captionWords[scene.id] ?? []);
+    if (resolved.length) out[scene.id] = resolved;
   }
   return out;
 };

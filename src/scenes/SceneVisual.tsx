@@ -1,11 +1,13 @@
 import React from "react";
-import { AbsoluteFill } from "remotion";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import type { Scene } from "../schema";
+import { normalizeWord, type ResolvedBeat } from "../schema/beats";
 import { useBrand } from "../components/brand/BrandContext";
 import { KineticTitle } from "../components/motion/KineticTitle";
 import { TitleCard } from "../components/motion/TitleCard";
 import { LowerThird } from "../components/motion/LowerThird";
 import { IconStack } from "../components/motion/IconStack";
+import { SwapFlash } from "../components/motion/SwapFlash";
 import { AnimatedChart } from "../components/data/AnimatedChart";
 import { ThreeDStage } from "../components/three/ThreeDStage";
 import { Character } from "../components/characters/Character";
@@ -31,6 +33,44 @@ type Props = {
   resolvedAssetPath?: string;
   /** Generated environment plate/clip behind character/dialogue/motion content — see visual-world skill. */
   background?: ResolvedBackground;
+  /** Resolved word-timed beats for this scene (see src/schema/beats.ts). */
+  beats?: ResolvedBeat[];
+};
+
+/**
+ * Assigns each beat to the first not-yet-claimed token index whose normalized text matches the
+ * beat's normalized text. Unmatched beats are ignored. Beats are walked in frame order so an
+ * earlier occurrence claims an earlier matching token first.
+ */
+const indexBeatsByWord = (tokens: string[], beats: ResolvedBeat[]): number[][] => {
+  const normalizedTokens = tokens.map(normalizeWord);
+  const claimed = new Set<number>();
+  const out: number[][] = tokens.map(() => []);
+  for (const beat of beats) {
+    const wanted = normalizeWord(beat.text);
+    const tokenIndex = normalizedTokens.findIndex(
+      (t, i) => t === wanted && !claimed.has(i),
+    );
+    if (tokenIndex === -1) continue;
+    claimed.add(tokenIndex);
+    out[tokenIndex].push(beat.frame);
+  }
+  return out;
+};
+
+type TextSegment = { text: string; fromFrame: number };
+
+/** Folds reveal/swap beats into an ordered list of on-screen text states, starting from
+ *  whatever the scene would show with no beats at all. */
+const foldTextSegments = (start: string, textBeats: ResolvedBeat[]): TextSegment[] | undefined => {
+  if (!textBeats.length) return undefined;
+  const segments: TextSegment[] = start ? [{ text: start, fromFrame: 0 }] : [];
+  let accumulator = start;
+  for (const beat of textBeats) {
+    accumulator = beat.action === "swap" ? beat.text : `${accumulator} ${beat.text}`.trim();
+    segments.push({ text: accumulator, fromFrame: beat.frame });
+  }
+  return segments;
 };
 
 /** Picks and renders the one visual-mode component a scene declares. Never more than one per scene. */
@@ -39,10 +79,23 @@ export const SceneVisual: React.FC<Props> = ({
   characterAssets = {},
   resolvedAssetPath,
   background,
+  beats = [],
 }) => {
   const brand = useBrand();
+  const frame = useCurrentFrame();
   const v = scene.visual;
   const text = scene.onScreenText ?? scene.narration ?? "";
+  const textBeats = beats.filter((b) => b.action === "reveal" || b.action === "swap");
+  const emphasisBeats = beats.filter((b) => b.action === "emphasize");
+  const segments = foldTextSegments(text, textBeats);
+  // Index-align emphasis to whichever text state is actually on screen at this frame — segments
+  // can fully replace the text (swap), so token positions aren't stable across segment changes.
+  const activeSegmentCandidates = segments?.filter((s) => s.fromFrame <= frame);
+  const activeText =
+    activeSegmentCandidates?.[activeSegmentCandidates.length - 1]?.text ?? text;
+  const activeTokens = activeText.split(/\s+/).filter(Boolean);
+  const activeEmphasisFrames = indexBeatsByWord(activeTokens, emphasisBeats);
+  const swapFrames = beats.filter((b) => b.action === "swap").map((b) => b.frame);
 
   /** Wraps content with its generated environment plate behind it, when the scene has one. */
   const withBackground = (content: React.ReactNode): React.ReactNode =>
@@ -65,11 +118,20 @@ export const SceneVisual: React.FC<Props> = ({
     case "motion": {
       const words = text.split(/\s+/).filter(Boolean);
       const visual = v.template === "kinetic-title" ? (
-        <KineticTitle words={words} />
+        <KineticTitle
+          words={words}
+          wordFrames={textBeats.length ? indexBeatsByWord(words, textBeats).map((frames) => frames[0]) : undefined}
+          emphasisFrames={indexBeatsByWord(words, emphasisBeats)}
+        />
       ) : v.template === "title-card" ? (
-        <TitleCard title={text} transparent={Boolean(background)} />
+        <TitleCard
+          title={text}
+          transparent={Boolean(background)}
+          segments={segments}
+          emphasisFrames={activeEmphasisFrames}
+        />
       ) : v.template === "lower-third" ? (
-        <LowerThird name={text} />
+        <LowerThird name={text} segments={segments} emphasisFrames={activeEmphasisFrames} />
       ) : (
         <IconStack
           items={words.map((word) => ({
@@ -78,11 +140,21 @@ export const SceneVisual: React.FC<Props> = ({
           }))}
         />
       );
-      return withBackground(visual);
+      return withBackground(
+        <>
+          {visual}
+          {swapFrames.length > 0 && <SwapFlash beatFrames={swapFrames} />}
+        </>,
+      );
     }
 
     case "text":
-      return <TitleCard title={text} />;
+      return (
+        <>
+          <TitleCard title={text} segments={segments} emphasisFrames={activeEmphasisFrames} />
+          {swapFrames.length > 0 && <SwapFlash beatFrames={swapFrames} />}
+        </>
+      );
 
     case "chart":
       return (

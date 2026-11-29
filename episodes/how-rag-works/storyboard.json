@@ -28,7 +28,21 @@
       "transitionIn": "fade",
       "transitionOut": "cut",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [],
+      "beats": [
+        {
+          "at": "word:ai",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:guess",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        }
+      ]
     },
     {
       "id": "beat-1",
@@ -43,7 +57,68 @@
       "transitionIn": "cut",
       "transitionOut": "cut",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 28,
+          "volume": 0.6,
+          "fromBeat": "1",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 110,
+          "volume": 0.6,
+          "fromBeat": "4",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:knowledge",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:freezes",
+          "action": "swap",
+          "text": "KNOWLEDGE FREEZES",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:training",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:ends",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:library",
+          "action": "swap",
+          "text": "A FROZEN LIBRARY",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:stopped",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:books",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        }
+      ]
     },
     {
       "id": "beat-2",
@@ -64,6 +139,64 @@
           "startFrame": 0,
           "volume": 1,
           "src": "assets/sfx/page-flip/222754.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 100,
+          "volume": 0.6,
+          "fromBeat": "4",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:rag",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:question",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:searches",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:live",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:documents",
+          "action": "swap",
+          "text": "REAL DOCUMENTS",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:before",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:writes",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:word",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
         }
       ]
     },
@@ -80,7 +213,62 @@
       "transitionIn": "slide",
       "transitionOut": "cut",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 22,
+          "volume": 0.6,
+          "fromBeat": "0",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 169,
+          "volume": 0.6,
+          "fromBeat": "5",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:document",
+          "action": "swap",
+          "text": "THE RELEVANT DOCUMENT",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:pulled",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:placed",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:answer",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:written",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:quoted",
+          "action": "swap",
+          "text": "QUOTED DIRECTLY",
+          "offsetFrames": 0,
+          "sfx": true
+        }
+      ]
     },
     {
       "id": "beat-4",
@@ -101,6 +289,60 @@
           "startFrame": 0,
           "volume": 1,
           "src": "assets/sfx/rubber-stamp/448474.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 40,
+          "volume": 0.6,
+          "fromBeat": "1",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 148,
+          "volume": 0.6,
+          "fromBeat": "5",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:answer",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:grounded",
+          "action": "swap",
+          "text": "GROUNDED IN REAL TEXT",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:text",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:source",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:attached",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:guess",
+          "action": "swap",
+          "text": "NOT A GUESS",
+          "offsetFrames": 0,
+          "sfx": true
         }
       ]
     },
@@ -117,7 +359,48 @@
       "transitionIn": "fade",
       "transitionOut": "fade",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 0,
+          "volume": 0.6,
+          "fromBeat": "0",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:retrieval",
+          "action": "swap",
+          "text": "RETRIEVAL FIRST",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:generation",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:that's",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:trick",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:behind",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        }
+      ]
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { beats } from "./beats";
 import { captions } from "./captions";
 import { lipsync } from "./lipsync";
 import { manim } from "./manim";
@@ -29,6 +30,7 @@ export const all = async (slug: string): Promise<boolean> => {
   const optionalSteps: OptionalStep[] = [
     { name: "tts", check: checkTts, run: () => tts(slug) },
     { name: "captions", check: checkCaptionsTool, run: () => captions(slug) },
+    { name: "beats", check: () => ({ ok: true, message: "" }), run: () => beats(slug) },
     { name: "lipsync", check: checkRhubarb, run: () => lipsync(slug) },
     { name: "sfx", check: checkFreesound, run: () => sfx(slug) },
     { name: "music", check: checkFreesound, run: () => music(slug) },

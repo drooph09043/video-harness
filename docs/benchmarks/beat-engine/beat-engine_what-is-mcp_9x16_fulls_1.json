@@ -1,0 +1,32 @@
+{
+  "file": "episodes\\what-is-mcp\\out\\final\\what-is-mcp_9x16_fulls_1.mp4",
+  "label": "beat-engine",
+  "duration_s": 31.0,
+  "width": 1080,
+  "height": 1920,
+  "fps": 30.0,
+  "has_audio": true,
+  "visual_novelty_pct": 10.0,
+  "static_pct": 74.1,
+  "dead_hold_count": 5,
+  "dead_hold_total_s": 15.7,
+  "longest_static_s": 3.7,
+  "motion_energy_mean": 1.92,
+  "motion_energy_cv": 2.23,
+  "full_frame_motion_pct": 15.7,
+  "cuts": 0,
+  "cuts_per_min": 0.0,
+  "black_s": 0,
+  "integrated_lufs": -14.1,
+  "true_peak_dbtp": 0.2,
+  "loudness_range_lu": 6.7,
+  "silence_pct": 0.0,
+  "flags": [
+    "static>15% (slide-like)",
+    "5 dead holds >1.5s",
+    "low visual novelty (same picture second to second)",
+    "little camera/parallax motion",
+    "few visual changes (<8 cuts/min)",
+    "true peak > -1 dBTP"
+  ]
+}

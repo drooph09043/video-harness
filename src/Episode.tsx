@@ -14,7 +14,7 @@ import {
   type CharacterAsset,
   type ResolvedBackground,
 } from "./scenes/SceneVisual";
-import type { Episode as EpisodeData, Scene, CutLength } from "./schema";
+import type { Episode as EpisodeData, Scene, CutLength, ResolvedBeat } from "./schema";
 import { FORMATS, type AspectRatioId } from "./formats";
 import { defaultBrand, type BrandTokens } from "../brands/default/tokens";
 
@@ -31,6 +31,8 @@ export type EpisodeProps = {
   audioPaths?: Record<string, string>;
   /** Per-scene caption words, keyed by scene id (filled in by the `captions` pipeline step). */
   captionWords?: Record<string, CaptionWord[]>;
+  /** Per-scene beats resolved against captions/words.json, keyed by scene id. */
+  resolvedBeats?: Record<string, ResolvedBeat[]>;
   /** Path relative to the project root (passed to staticFile()) to the resolved music track file, if `episode.music` is set. */
   musicPath?: string;
   /** Sourced SFX cues per scene, keyed by scene id (filled in by the `sfx` pipeline step). */
@@ -66,6 +68,7 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({
   backgroundAssetPaths = {},
   audioPaths = {},
   captionWords = {},
+  resolvedBeats = {},
   musicPath,
   sfxPaths = {},
 }) => {
@@ -102,6 +105,7 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({
                 characterAssets={characterAssets}
                 resolvedAssetPath={resolvedAssetPaths[scene.id]}
                 background={backgroundAssetPaths[scene.id]}
+                beats={resolvedBeats[scene.id] ?? []}
               />
             </SceneTransition>
             {audioPaths[scene.id] && (
@@ -173,6 +177,7 @@ const placeholderEpisode: EpisodeData = {
       visual: { mode: "text", background: "solid" },
       characters: [],
       sfx: [],
+      beats: [],
       transitionIn: "cut",
       transitionOut: "cut",
       ctaEndCard: false,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { visualSchema } from "./visual";
+import { sceneBeatSchema } from "./beats";
 
 export const transitionSchema = z.enum([
   "cut",
@@ -32,6 +33,8 @@ export const sceneSfxCueSchema = z.object({
   volume: z.number().min(0).max(1).default(1),
   /** Filled in by `scripts/commands/sfx.ts`; absent means not yet sourced. */
   src: z.string().optional(),
+  /** Set by `scripts/commands/beats.ts` to "<beatIndex>"; absent means hand-authored. */
+  fromBeat: z.string().optional(),
 });
 export type SceneSfxCue = z.infer<typeof sceneSfxCueSchema>;
 
@@ -59,6 +62,7 @@ export const sceneSchema = z
     cuts: z.array(cutLengthSchema).optional(),
     ctaEndCard: z.boolean().default(false),
     sfx: z.array(sceneSfxCueSchema).default([]),
+    beats: z.array(sceneBeatSchema).default([]),
   })
   .superRefine((scene, ctx) => {
     if (!scene.narration && !scene.lines?.length && !scene.ctaEndCard) {

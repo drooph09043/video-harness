@@ -7,24 +7,39 @@ import {
   useVideoConfig,
 } from "remotion";
 import { useBrand } from "../brand/BrandContext";
+import { EmphasisText } from "./EmphasisText";
 
 type Props = {
   title: string;
   subtitle?: string;
   /** Skip the solid fill — for when an EnvironmentBackdrop is already behind this. */
   transparent?: boolean;
+  /** Ordered text states; the active one is the last entry with fromFrame <= frame. When
+   *  present, overrides `title`. */
+  segments?: { text: string; fromFrame: number }[];
+  /** Per-token emphasis frames, index-aligned with the active text's whitespace split. */
+  emphasisFrames?: number[][];
 };
 
 export const TitleCard: React.FC<Props> = ({
   title,
   subtitle,
   transparent = false,
+  segments,
+  emphasisFrames,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const brand = useBrand();
 
-  const entrance = spring({ frame, fps, config: { damping: 16, mass: 0.7 } });
+  const activeCandidates = segments?.filter((s) => s.fromFrame <= frame);
+  const active = activeCandidates?.[activeCandidates.length - 1];
+  const text = active?.text ?? title;
+  const entrance = spring({
+    frame: frame - (active?.fromFrame ?? 0),
+    fps,
+    config: { damping: 16, mass: 0.7 },
+  });
   const scale = interpolate(entrance, [0, 1], [0.9, 1]);
   const opacity = interpolate(entrance, [0, 1], [0, 1]);
 
@@ -60,7 +75,13 @@ export const TitleCard: React.FC<Props> = ({
             color: brand.colors.foreground,
           }}
         >
-          {title}
+          <EmphasisText
+            text={text}
+            emphasisFrames={emphasisFrames}
+            frame={frame}
+            fps={fps}
+            accentColor={brand.colors.primary}
+          />
         </div>
         {subtitle ? (
           <div

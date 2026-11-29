@@ -28,7 +28,21 @@
       "transitionIn": "fade",
       "transitionOut": "cut",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [],
+      "beats": [
+        {
+          "at": "word:now",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:what",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        }
+      ]
     },
     {
       "id": "beat-1",
@@ -44,7 +58,62 @@
       "transitionIn": "cut",
       "transitionOut": "cut",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 24,
+          "volume": 0.6,
+          "fromBeat": "0",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 134,
+          "volume": 0.6,
+          "fromBeat": "4",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:customer",
+          "action": "swap",
+          "text": "THE CUSTOMER",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:never",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:kitchen",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:sends",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:request",
+          "action": "swap",
+          "text": "A REQUEST",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:reply",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        }
+      ]
     },
     {
       "id": "beat-2",
@@ -60,7 +129,74 @@
       "transitionIn": "cut",
       "transitionOut": "cut",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 14,
+          "volume": 0.6,
+          "fromBeat": "0",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 146,
+          "volume": 0.6,
+          "fromBeat": "5",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:order",
+          "action": "swap",
+          "text": "THE ORDER",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:api",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:waiter",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:speaks",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:specific",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:language",
+          "action": "swap",
+          "text": "ONE LANGUAGE",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:anything",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:differently",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        }
+      ]
     },
     {
       "id": "beat-3",
@@ -82,6 +218,34 @@
           "startFrame": 0,
           "volume": 1,
           "src": "assets/sfx/notification-ping/878433.mp3"
+        },
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 28,
+          "volume": 0.6,
+          "fromBeat": "0",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:delete",
+          "action": "swap",
+          "text": "GET POST PUT DELETE",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:orders",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:kitchen",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
         }
       ]
     },
@@ -118,7 +282,8 @@
       "transitionIn": "cut",
       "transitionOut": "cut",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [],
+      "beats": []
     },
     {
       "id": "takeaway",
@@ -134,7 +299,48 @@
       "transitionIn": "fade",
       "transitionOut": "fade",
       "ctaEndCard": false,
-      "sfx": []
+      "sfx": [
+        {
+          "brief": "soft whoosh transition",
+          "startFrame": 71,
+          "volume": 0.6,
+          "fromBeat": "1",
+          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+        }
+      ],
+      "beats": [
+        {
+          "at": "word:request",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:trip",
+          "action": "swap",
+          "text": "THE ROUND TRIP",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:api",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:never",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:kitchen",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        }
+      ]
     }
   ]
 }
