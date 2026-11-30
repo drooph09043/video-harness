@@ -395,6 +395,13 @@
       "sfx": [],
       "beats": [
         {
+          "at": "word:milliseconds",
+          "action": "count",
+          "text": "200 ms",
+          "offsetFrames": -12,
+          "sfx": true
+        },
+        {
           "at": "word:dns",
           "action": "camera",
           "text": "close",
