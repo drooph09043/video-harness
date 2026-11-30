@@ -138,8 +138,28 @@
       "durationInFrames": 138,
       "narration": "MCP is one standard plug. Any assistant, any tool, same socket.",
       "visual": {
-        "mode": "motion",
-        "template": "lower-third",
+        "mode": "stack",
+        "layers": [
+          {
+            "id": "assistant",
+            "label": "ASSISTANT",
+            "sublabel": "any client",
+            "tone": "neutral"
+          },
+          {
+            "id": "mcp",
+            "label": "MCP",
+            "sublabel": "one standard plug",
+            "tone": "primary"
+          },
+          {
+            "id": "tool",
+            "label": "TOOL",
+            "sublabel": "any server",
+            "tone": "neutral"
+          }
+        ],
+        "projection": "oblique",
         "backgroundTreatment": "still",
         "depthField": "auto"
       },
@@ -163,38 +183,48 @@
       ],
       "beats": [
         {
-          "at": "word:standard",
-          "action": "emphasize",
+          "at": "word:mcp",
+          "action": "reveal",
+          "text": "layer:mcp",
           "offsetFrames": 0,
-          "sfx": false
+          "sfx": true
         },
         {
           "at": "word:plug",
-          "action": "swap",
-          "text": "ONE STANDARD PLUG",
+          "action": "emphasize",
+          "text": "layer:mcp",
           "offsetFrames": 0,
           "sfx": true
         },
         {
           "at": "word:assistant",
-          "action": "emphasize",
+          "action": "reveal",
+          "text": "layer:assistant",
           "offsetFrames": 0,
-          "sfx": false
+          "sfx": true
         },
         {
           "at": "word:tool",
-          "action": "emphasize",
+          "action": "reveal",
+          "text": "layer:tool",
           "offsetFrames": 0,
-          "sfx": false
+          "sfx": true
         },
         {
           "at": "word:socket",
           "action": "emphasize",
+          "text": "layer:mcp",
           "offsetFrames": 0,
-          "sfx": false
+          "sfx": true
         },
         {
-          "at": "word:plug",
+          "at": "word:standard",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:mcp",
           "action": "camera",
           "text": "close",
           "offsetFrames": -4,
@@ -204,10 +234,11 @@
           "at": "word:socket",
           "action": "camera",
           "text": "wide",
-          "offsetFrames": 0,
+          "offsetFrames": -10,
           "sfx": false
         }
-      ]
+      ],
+      "onScreenText": "ONE STANDARD PLUG"
     },
     {
       "id": "beat-3",

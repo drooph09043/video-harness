@@ -777,6 +777,76 @@ function checkMoveBeats(episode: Episode, errors: string[]) {
   }
 }
 
+/** Still schema-only. §6's open question 9 is explicit that this error is the only thing
+ *  standing between an author and a black scene, so building a mode means deleting it for that
+ *  mode (step one) and leaving it for the others (step two). `terminal` and `stack` are out;
+ *  `isometric` is not built. */
+const DEFERRED_MODES = new Set(["isometric"]);
+
+function checkDeferredModes(episode: Episode, errors: string[]) {
+  for (const scene of episode.scenes) {
+    if (DEFERRED_MODES.has(scene.visual.mode)) {
+      errors.push(
+        `scene "${scene.id}": visual mode "${scene.visual.mode}" has no renderer yet (schema-only in Phase 3) — it will render nothing`,
+      );
+    }
+  }
+}
+
+function checkStackScenes(episode: Episode, errors: string[], warnings: string[]) {
+  for (const scene of episode.scenes) {
+    if (scene.visual.mode !== "stack") continue;
+    const v = scene.visual;
+    const beats = scene.beats ?? [];
+
+    const layerIds = new Set<string>();
+    for (const layer of v.layers) {
+      if (layerIds.has(layer.id)) {
+        errors.push(`scene "${scene.id}": duplicate layer id "${layer.id}"`);
+      }
+      layerIds.add(layer.id);
+    }
+
+    for (const beat of beats) {
+      if (!beat.text) continue;
+      const target = parseBeatTarget(beat.text);
+      if (target.kind === "layer" && !layerIds.has(target.id)) {
+        errors.push(
+          `scene "${scene.id}": beat "${beat.at}" targets unknown layer "${target.id}" — valid layers: ${[...layerIds].join(", ")}`,
+        );
+      }
+      if (target.kind === "node" || target.kind === "edge" || target.kind === "point") {
+        errors.push(
+          `scene "${scene.id}": beat "${beat.at}" targets "${beat.text}" — ${target.kind}: is flow/vector-space vocabulary, not stack`,
+        );
+      }
+      if (beat.action === "swap" && target.kind !== "text") {
+        errors.push(
+          `scene "${scene.id}": swap beat "${beat.at}" targets an address ("${beat.text}") — did you mean reveal?`,
+        );
+      }
+    }
+
+    const emphasized = new Set(
+      beats
+        .filter((b) => b.action === "emphasize" && b.text)
+        .map((b) => parseBeatTarget(b.text as string))
+        .filter((t) => t.kind === "layer")
+        .map((t) => (t as { id: string }).id),
+    );
+    if (emphasized.size === v.layers.length && v.layers.length > 1) {
+      warnings.push(
+        `scene "${scene.id}": every layer is emphasized — the lift dims the other slabs, so emphasizing all of them reads as no emphasis at all`,
+      );
+    }
+    if (!beats.some((b) => b.action === "reveal" && parseBeatTarget(b.text ?? "").kind === "layer")) {
+      warnings.push(
+        `scene "${scene.id}": no reveal beats — the stack assembles itself on a fixed stagger instead of landing each layer on a word`,
+      );
+    }
+  }
+}
+
 function checkCountBeats(episode: Episode, errors: string[]) {
   for (const scene of episode.scenes) {
     const beats = scene.beats ?? [];
@@ -930,6 +1000,8 @@ export const validateEpisodeRules = (
   checkMoveBeats(episode, errors);
   checkCountBeats(episode, errors);
   checkTerminalScenes(episode, errors, warnings);
+  checkStackScenes(episode, errors, warnings);
+  checkDeferredModes(episode, errors);
 
   return { errors, warnings };
 };

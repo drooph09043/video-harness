@@ -24,8 +24,9 @@ import { VectorSpaceStage } from "../components/three/VectorSpaceStage";
 import { orbStateAt, pointPosition, type OrbKey } from "../components/three/vectorCloud";
 import { FlowStage } from "../components/flow/FlowStage";
 import { TerminalStage } from "../components/terminal/TerminalStage";
-import { TerminalBackdrop } from "../components/terminal/TerminalBackdrop";
+import { BeatSweepBackdrop } from "../components/terminal/BeatSweepBackdrop";
 import { CountPlate } from "../components/terminal/CountPlate";
+import { StackStage } from "../components/stack/StackStage";
 import type { CountKey } from "../components/terminal/count";
 import { Character } from "../components/characters/Character";
 import { DialogueStage } from "../components/characters/DialogueStage";
@@ -410,12 +411,12 @@ export const SceneVisual: React.FC<Props> = ({
         <>
           {/* Same argument as `flow`: an authored plate is what carries this scene's
               whole-frame motion, and a scrim is what lets a monospace card read on top of it.
-              With no plate, TerminalBackdrop is the large-area device instead — a typed line
-              on its own is invisible to score.py (see TerminalBackdrop's comment). */}
+              With no plate, BeatSweepBackdrop is the large-area device instead — a typed line
+              on its own is invisible to score.py (see BeatSweepBackdrop's comment). */}
           {background ? (
             <AbsoluteFill style={{ backgroundColor: "rgba(0,0,0,0.55)" }} />
           ) : (
-            <TerminalBackdrop
+            <BeatSweepBackdrop
               seed={effectiveSeed}
               beatFrames={allBeatFrames}
               sceneDurationInFrames={effectiveDuration}
@@ -428,6 +429,51 @@ export const SceneVisual: React.FC<Props> = ({
             title={v.title}
             lineFrames={lineFrames}
             highlightPulseFrames={highlightPulseFrames}
+          />
+          <KickerLine
+            segments={kickerSegments}
+            fallback={text}
+            emphasisFrames={kickerEmphasisFrames}
+          />
+          {swapFrames.length > 0 && <SwapFlash beatFrames={swapFrames} />}
+        </>,
+      );
+    }
+
+    case "stack": {
+      const layerFrames: Record<string, number> = {};
+      for (const b of addressedReveal) {
+        const t = parseBeatTarget(b.text);
+        if (t.kind === "layer") layerFrames[t.id] = b.frame;
+      }
+      const layerPulseFrames: Record<string, number[]> = {};
+      for (const b of addressedEmphasize) {
+        const t = parseBeatTarget(b.text);
+        if (t.kind === "layer") {
+          layerPulseFrames[t.id] = [...(layerPulseFrames[t.id] ?? []), b.frame];
+        }
+      }
+
+      return withCamera(
+        <>
+          {/* Same trade as `terminal`: an authored plate carries the whole-frame motion behind
+              a scrim, and with no plate the sweep backdrop is what keeps the scene off
+              score.py's novelty flag — measured, not assumed (see BeatSweepBackdrop). */}
+          {background ? (
+            <AbsoluteFill style={{ backgroundColor: "rgba(0,0,0,0.55)" }} />
+          ) : (
+            <BeatSweepBackdrop
+              seed={effectiveSeed}
+              beatFrames={allBeatFrames}
+              sceneDurationInFrames={effectiveDuration}
+            />
+          )}
+          <StackStage
+            layers={v.layers}
+            projection={v.projection}
+            layerFrames={layerFrames}
+            layerPulseFrames={layerPulseFrames}
+            seed={effectiveSeed}
           />
           <KickerLine
             segments={kickerSegments}
