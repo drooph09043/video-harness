@@ -139,9 +139,35 @@
       "durationInFrames": 205,
       "narration": "RAG means the question searches a live set of real documents first, before the model writes a single word.",
       "visual": {
-        "mode": "motion",
-        "template": "lower-third",
-        "backgroundTreatment": "still",
+        "mode": "vector-space",
+        "points": [
+          {
+            "id": "relevant",
+            "label": "THE RELEVANT DOC",
+            "cluster": "near"
+          },
+          {
+            "id": "n1",
+            "cluster": "near"
+          },
+          {
+            "id": "n2",
+            "cluster": "near"
+          },
+          {
+            "id": "f1",
+            "cluster": "far"
+          },
+          {
+            "id": "f2",
+            "cluster": "far"
+          }
+        ],
+        "cloudCount": 260,
+        "k": 3,
+        "query": {
+          "label": "QUERY"
+        },
         "depthField": "auto"
       },
       "characters": [],
@@ -159,10 +185,24 @@
           "brief": "soft whoosh transition",
           "startFrame": 100,
           "volume": 0.6,
-          "fromBeat": "4"
+          "fromBeat": "6"
         }
       ],
       "beats": [
+        {
+          "at": "word:searches",
+          "action": "move",
+          "text": "point:n1",
+          "offsetFrames": 0,
+          "sfx": false
+        },
+        {
+          "at": "word:documents",
+          "action": "move",
+          "text": "point:relevant",
+          "offsetFrames": 0,
+          "sfx": false
+        },
         {
           "at": "word:rag",
           "action": "emphasize",

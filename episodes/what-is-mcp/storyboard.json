@@ -22,7 +22,8 @@
       "visual": {
         "mode": "motion",
         "template": "kinetic-title",
-        "backgroundTreatment": "still"
+        "backgroundTreatment": "still",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "fade",
@@ -51,7 +52,8 @@
       "visual": {
         "mode": "motion",
         "template": "lower-third",
-        "backgroundTreatment": "still"
+        "backgroundTreatment": "still",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "cut",
@@ -62,8 +64,7 @@
           "brief": "soft whoosh transition",
           "startFrame": 119,
           "volume": 0.6,
-          "fromBeat": "4",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "4"
         }
       ],
       "beats": [
@@ -139,7 +140,8 @@
       "visual": {
         "mode": "motion",
         "template": "lower-third",
-        "backgroundTreatment": "still"
+        "backgroundTreatment": "still",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "whip",
@@ -156,8 +158,7 @@
           "brief": "soft whoosh transition",
           "startFrame": 45,
           "volume": 0.6,
-          "fromBeat": "1",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "1"
         }
       ],
       "beats": [
@@ -213,9 +214,49 @@
       "durationInFrames": 219,
       "narration": "The assistant asks what's available, and the server lists its tools back, one by one, like a menu it can actually read.",
       "visual": {
-        "mode": "motion",
-        "template": "lower-third",
-        "backgroundTreatment": "still"
+        "mode": "flow",
+        "nodes": [
+          {
+            "id": "assistant",
+            "label": "ASSISTANT",
+            "x": 0.5,
+            "y": 0.15,
+            "shape": "rounded",
+            "tone": "primary"
+          },
+          {
+            "id": "server",
+            "label": "MCP SERVER",
+            "x": 0.5,
+            "y": 0.78,
+            "shape": "box",
+            "tone": "neutral"
+          }
+        ],
+        "edges": [
+          {
+            "id": "ask",
+            "from": "assistant",
+            "to": "server",
+            "curve": 0.25,
+            "packetLabel": "LIST TOOLS",
+            "kind": "request"
+          },
+          {
+            "id": "list",
+            "from": "server",
+            "to": "assistant",
+            "curve": -0.3,
+            "packetLabel": "TOOLS",
+            "kind": "response"
+          }
+        ],
+        "status": {
+          "code": "200",
+          "label": "OK"
+        },
+        "backgroundTreatment": "still",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "whip",
@@ -226,18 +267,30 @@
           "brief": "soft whoosh transition",
           "startFrame": 40,
           "volume": 0.6,
-          "fromBeat": "1",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "3"
         },
         {
           "brief": "soft whoosh transition",
           "startFrame": 169,
           "volume": 0.6,
-          "fromBeat": "6",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "8"
         }
       ],
       "beats": [
+        {
+          "at": "word:asks",
+          "action": "move",
+          "text": "edge:ask",
+          "offsetFrames": 0,
+          "sfx": false
+        },
+        {
+          "at": "word:back",
+          "action": "move",
+          "text": "edge:list",
+          "offsetFrames": 0,
+          "sfx": false
+        },
         {
           "at": "word:asks",
           "action": "emphasize",
@@ -254,6 +307,7 @@
         {
           "at": "word:server",
           "action": "emphasize",
+          "text": "node:server",
           "offsetFrames": 0,
           "sfx": true
         },
@@ -311,7 +365,8 @@
       "visual": {
         "mode": "motion",
         "template": "lower-third",
-        "backgroundTreatment": "still"
+        "backgroundTreatment": "still",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "whip",
@@ -328,15 +383,13 @@
           "brief": "soft whoosh transition",
           "startFrame": 64,
           "volume": 0.6,
-          "fromBeat": "2",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "2"
         },
         {
           "brief": "soft whoosh transition",
           "startFrame": 187,
           "volume": 0.6,
-          "fromBeat": "6",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "6"
         }
       ],
       "beats": [
@@ -419,15 +472,13 @@
           "brief": "soft whoosh transition",
           "startFrame": 7,
           "volume": 0.6,
-          "fromBeat": "0",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "0"
         },
         {
           "brief": "soft whoosh transition",
           "startFrame": 90,
           "volume": 0.6,
-          "fromBeat": "3",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "3"
         }
       ],
       "beats": [

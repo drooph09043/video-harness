@@ -82,11 +82,11 @@ const Scene: React.FC<SceneProps> = ({
           <bufferAttribute attach="attributes-position" args={[filler, 3]} />
         </bufferGeometry>
         <pointsMaterial
-          size={6}
+          size={11}
           sizeAttenuation={false}
           color={brand.colors.muted}
           transparent
-          opacity={0.5}
+          opacity={0.78}
         />
       </points>
 
@@ -173,23 +173,24 @@ export const VectorSpaceStage: React.FC<Props> = (props) => {
       position: pointPosition(seed, p.cluster, p.id),
     }));
     const filler = fillerPositions(seed, cloudCount, clusters);
-    const all: Vec3[] = positioned.map((p) => p.position);
-    for (let i = 0; i < cloudCount; i++) {
-      all.push({ x: filler[i * 3], y: filler[i * 3 + 1], z: filler[i * 3 + 2] });
-    }
-    return { positioned, filler, all };
+    const named: Vec3[] = positioned.map((p) => p.position);
+    return { positioned, filler, named };
   }, [points, cloudCount, seed]);
 
   // The fit must survive everything applied after it: the format's safe area (9:16's is
   // asymmetric for the platform rail) and the camera excursion this scene's own keys allow.
   const { safeArea } = getFormatByDimensions(width, height);
+  // Fit the *named* points — they are the subject and the only things that carry meaning or a
+  // label. The filler is dust: letting it overflow the frame is what makes the cloud read as a
+  // space that continues past the edges, and keeps the subject from being shrunk to
+  // accommodate decoration.
   const fit = useMemo(
     () =>
-      fitContent(cloud.all, { width, height }, {
+      fitContent(cloud.named, { width, height }, {
         box: safeArea,
         headroom: cameraBounds(props.cameraKeys, "mid"),
       }),
-    [cloud.all, width, height, safeArea, props.cameraKeys],
+    [cloud.named, width, height, safeArea, props.cameraKeys],
   );
 
   const base = cameraStateAt(frame, props.cameraKeys, {
@@ -225,12 +226,20 @@ export const VectorSpaceStage: React.FC<Props> = (props) => {
           const label = points.find((q) => q.id === p.id)?.label;
           const { sx, sy } = projectToScreen(p.position, camPos, zoom, { width, height });
           if (sx < 0 || sx > width || sy < 0 || sy > height) return null;
+          // The fit keeps the *point* inside the safe area, but a label is far wider than the
+          // point it names, so a point sitting on the safe edge pushes its label past it.
+          // Width is estimated from the character count; SVG/DOM text cannot be measured here.
+          const halfLabel = ((label?.length ?? 0) * 11.5) / 2;
+          const clampedX = Math.min(
+            Math.max(sx, safeArea.left + halfLabel),
+            width - safeArea.right - halfLabel,
+          );
           return (
             <div
               key={p.id}
               style={{
                 position: "absolute",
-                left: sx,
+                left: clampedX,
                 top: sy,
                 translate: "-50% 12px",
                 fontFamily: brand.fonts.body,

@@ -76,3 +76,34 @@ describe("kNearest", () => {
     expect(result).toEqual(["a", "b"]);
   });
 });
+
+describe("fillerPositions spread", () => {
+  const seed = "how-rag-works:beat-2";
+  const clusters = ["near", "far"];
+  const ys = (f: Float32Array) => {
+    const out: number[] = [];
+    for (let i = 0; i < f.length / 3; i++) out.push(f[i * 3 + 1]);
+    return out;
+  };
+
+  it("spreads filler over a taller volume than the named points occupy", () => {
+    const filler = fillerPositions(seed, 260, clusters);
+    const fy = ys(filler);
+    const namedY = ["relevant", "n1", "n2"].map((id) => pointPosition(seed, "near", id).y);
+    const fillerSpan = Math.max(...fy) - Math.min(...fy);
+    const namedSpan = Math.max(...namedY) - Math.min(...namedY);
+    expect(fillerSpan).toBeGreaterThan(namedSpan * 2);
+  });
+
+  it("stays deterministic for a given seed", () => {
+    const a = fillerPositions(seed, 60, clusters);
+    const b = fillerPositions(seed, 60, clusters);
+    expect(Array.from(a)).toEqual(Array.from(b));
+  });
+
+  it("gives a different cloud to a different scene id", () => {
+    const a = fillerPositions("how-rag-works:beat-2", 60, clusters);
+    const b = fillerPositions("how-rag-works:beat-3", 60, clusters);
+    expect(Array.from(a)).not.toEqual(Array.from(b));
+  });
+});

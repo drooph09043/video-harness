@@ -23,6 +23,17 @@ export const pointPosition = (seed: string, cluster: string, id: string): Vec3 =
   };
 };
 
+/** How far filler dust spreads around its cluster centroid. Wider than POINT_OFFSET on
+ *  purpose: with two centroids separated mostly in x/z, a +-0.9 ball makes the cloud a flat
+ *  slab that a width-binding fit squeezes into a thin horizontal band on a 9:16 frame —
+ *  measured at 352px of 1920. Only the decorative dust spreads; the named points keep their
+ *  tighter offset so cluster membership, and therefore kNearest, still means something. */
+const FILLER_OFFSET = 2.1;
+
+/** Filler is stretched on y so the cloud reads as a volume in a portrait frame rather than a
+ *  horizon line. x/z are already spread by the centroid separation. */
+const FILLER_Y_GAIN = 1.5;
+
 /** The procedural filler: `count` positions spread over the same cluster centroids as the
  *  named points, so filler and named points share one space. Deterministic, never mutated. */
 export const fillerPositions = (
@@ -34,10 +45,16 @@ export const fillerPositions = (
   const out = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     const cluster = pool[i % pool.length];
-    const p = pointPosition(seed, cluster, `filler-${i}`);
-    out[i * 3] = p.x;
-    out[i * 3 + 1] = p.y;
-    out[i * 3 + 2] = p.z;
+    const id = `filler-${i}`;
+    const centroid: Vec3 = {
+      x: (rand01(`${seed}:${cluster}:cx`) * 2 - 1) * CLUSTER_RADIUS,
+      y: (rand01(`${seed}:${cluster}:cy`) * 2 - 1) * CLUSTER_RADIUS,
+      z: (rand01(`${seed}:${cluster}:cz`) * 2 - 1) * CLUSTER_RADIUS,
+    };
+    out[i * 3] = centroid.x + (rand01(`${seed}:${cluster}:${id}:x`) * 2 - 1) * FILLER_OFFSET;
+    out[i * 3 + 1] =
+      centroid.y + (rand01(`${seed}:${cluster}:${id}:y`) * 2 - 1) * FILLER_OFFSET * FILLER_Y_GAIN;
+    out[i * 3 + 2] = centroid.z + (rand01(`${seed}:${cluster}:${id}:z`) * 2 - 1) * FILLER_OFFSET;
   }
   return out;
 };
