@@ -10,8 +10,20 @@ export const visualModeSchema = z.enum([
   "product",
   "broll",
   "text",
+  "flow",
+  "vector-space",
+  "stack",
+  "isometric",
+  "terminal",
 ]);
 export type VisualMode = z.infer<typeof visualModeSchema>;
+
+/** Shared id shape for every addressable element the grammar-pack modes introduce. Lowercase
+ *  so a beat address is case-insensitive in practice, hyphenated so ids read in a diff. */
+const elementIdSchema = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]*$/)
+  .max(24);
 
 // Optional illustrated environment plate behind the subject — see the `visual-world` skill
 // and `/gemini-asset` command. A generated image or short looping clip, never required:
@@ -88,6 +100,139 @@ const textVisual = z.object({
   depthField: z.enum(["auto", "off"]).default("auto"),
 });
 
+export const flowShapeSchema = z.enum(["box", "rounded", "cylinder", "cloud"]);
+export type FlowShape = z.infer<typeof flowShapeSchema>;
+
+const flowNodeSchema = z.object({
+  id: elementIdSchema,
+  label: z.string().max(24),
+  /** Normalised position in the format's safe content box: 0 = left/top edge of the box,
+   *  1 = right/bottom edge. Inset by half the node's own size so a node at 0 or 1 is fully
+   *  inside (see flowGeometry.ts). Never pixels — the same storyboard must lay out at every
+   *  aspect ratio. */
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  shape: flowShapeSchema.default("rounded"),
+  /** Brand token role, never a hex colour. */
+  tone: z.enum(["neutral", "primary", "accent"]).default("neutral"),
+});
+export type FlowNode = z.infer<typeof flowNodeSchema>;
+
+const flowEdgeSchema = z.object({
+  id: elementIdSchema,
+  from: elementIdSchema,
+  to: elementIdSchema,
+  /** Signed perpendicular bow of the quadratic bezier, as a fraction of the chord length. 0 is
+   *  a straight line; sign picks which side it bows to. */
+  curve: z.number().min(-1).max(1).default(0.25),
+  /** Rides with the packet, e.g. "GET", "200 OK". Short by construction. */
+  packetLabel: z.string().max(16).optional(),
+  /** Colour + resting line style only; direction is always from -> to. A response is authored
+   *  as its own edge with from/to reversed. */
+  kind: z.enum(["request", "response"]).default("request"),
+});
+export type FlowEdge = z.infer<typeof flowEdgeSchema>;
+
+const flowVisual = z.object({
+  mode: z.literal("flow"),
+  nodes: z.array(flowNodeSchema).min(2).max(6),
+  edges: z.array(flowEdgeSchema).min(1).max(6),
+  /** Optional status pill. Appears on the arrival of a packet on any kind: "response" edge and
+   *  holds to the end of the scene. */
+  status: z
+    .object({ code: z.string().max(8), label: z.string().max(20).optional() })
+    .optional(),
+  ...generatedBackground,
+});
+
+const vectorPointSchema = z.object({
+  id: elementIdSchema,
+  /** Optional. An unlabelled point is just a neighbour in the cloud. */
+  label: z.string().max(24).optional(),
+  /** Points sharing a cluster get positions near a common seeded centroid. */
+  cluster: z.string().max(24).default("default"),
+});
+export type VectorPoint = z.infer<typeof vectorPointSchema>;
+
+const vectorSpaceVisual = z.object({
+  mode: z.literal("vector-space"),
+  /** The addressable points. Everything else in the cloud is procedural filler. */
+  points: z.array(vectorPointSchema).max(8).default([]),
+  /** Procedural filler points, so the cloud reads as a space and not as four dots. */
+  cloudCount: z.number().int().min(60).max(600).default(260),
+  /** How many of the named points glow as the query's nearest neighbours. */
+  k: z.number().int().min(1).max(5).default(3),
+  query: z.object({ label: z.string().max(24).optional() }).default({}),
+  depthField: z.enum(["auto", "off"]).default("auto"),
+});
+
+// --- Schema-only in Phase 3: added to the union so it gains the field and validates, but
+// SceneVisual.tsx has no renderer case for any of these yet (src/schema/rules.ts errors on use).
+const stackVisual = z.object({
+  mode: z.literal("stack"),
+  layers: z
+    .array(
+      z.object({
+        id: elementIdSchema,
+        label: z.string().max(28),
+        sublabel: z.string().max(40).optional(),
+        tone: z.enum(["neutral", "primary", "accent"]).default("neutral"),
+      }),
+    )
+    .min(2)
+    .max(5),
+  projection: z.enum(["oblique", "flat"]).default("oblique"),
+  ...generatedBackground,
+});
+
+const isometricVisual = z.object({
+  mode: z.literal("isometric"),
+  units: z
+    .array(
+      z.object({
+        id: elementIdSchema,
+        label: z.string().max(24).optional(),
+        kind: z.enum(["server", "database", "queue", "client", "cache", "worker"]),
+        col: z.number().int().min(0).max(5),
+        row: z.number().int().min(0).max(5),
+      }),
+    )
+    .min(2)
+    .max(8),
+  links: z
+    .array(z.object({ id: elementIdSchema, from: elementIdSchema, to: elementIdSchema }))
+    .max(10)
+    .default([]),
+  depthField: z.enum(["auto", "off"]).default("auto"),
+});
+
+const terminalVisual = z.object({
+  mode: z.literal("terminal"),
+  lines: z
+    .array(
+      z.object({
+        id: elementIdSchema,
+        text: z.string().max(72),
+        kind: z.enum(["prompt", "output", "comment", "error"]).default("output"),
+      }),
+    )
+    .min(1)
+    .max(12),
+  highlights: z
+    .array(
+      z.object({
+        id: elementIdSchema,
+        line: elementIdSchema,
+        from: z.number().int().min(0),
+        to: z.number().int().min(1),
+      }),
+    )
+    .max(6)
+    .default([]),
+  typeSpeedCps: z.number().min(8).max(80).default(28),
+  ...generatedBackground,
+});
+
 export const visualSchema = z.discriminatedUnion("mode", [
   characterVisual,
   dialogueVisual,
@@ -98,5 +243,10 @@ export const visualSchema = z.discriminatedUnion("mode", [
   productVisual,
   brollVisual,
   textVisual,
+  flowVisual,
+  vectorSpaceVisual,
+  stackVisual,
+  isometricVisual,
+  terminalVisual,
 ]);
 export type Visual = z.infer<typeof visualSchema>;

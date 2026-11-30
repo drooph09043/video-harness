@@ -2,9 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Episode } from "./episode";
 import type { Cast } from "./cast";
-import { FORMATS } from "../formats";
-import { normalizeWord, parseAnchor, resolveBeat, type TimedWord } from "./beats";
+import { FORMATS, getSafeContentBox } from "../formats";
+import { normalizeWord, parseAnchor, parseBeatTarget, resolveBeat, type TimedWord } from "./beats";
 import { MOVE_FRAMES } from "../components/motion/camera";
+import { nodeCentre } from "../components/flow/flowGeometry";
 
 export type ValidationResult = { errors: string[]; warnings: string[] };
 
@@ -396,9 +397,12 @@ function checkBeatAnchors(episode: Episode, ctx: RuleContext, errors: string[]) 
 }
 
 const BEAT_RENDERABLE_TEMPLATES = new Set(["kinetic-title", "title-card", "lower-third"]);
-// `camera` beats render on any motion template (including icon-stack), plus text and chart —
-// CameraStage wraps all three (see NO_CAMERA_MODES below for the inverse). `reveal`/`swap`/
-// `emphasize` keep the narrower BEAT_RENDERABLE_TEMPLATES list.
+// `camera` beats render on any motion template (including icon-stack), plus text, chart, flow
+// and vector-space — CameraStage wraps all of them (see NO_CAMERA_MODES below for the inverse).
+// `move` beats only render on flow/vector-space (see checkMoveBeats). `reveal`/`swap`/
+// `emphasize` render on text, the narrower BEAT_RENDERABLE_TEMPLATES motion templates, and (via
+// the kicker line) flow/vector-space.
+const KICKER_MODES = new Set(["flow", "vector-space"]);
 
 function checkBeatCoverage(episode: Episode, ctx: RuleContext, warnings: string[]) {
   const sceneWords = loadSceneWords(ctx);
@@ -407,11 +411,13 @@ function checkBeatCoverage(episode: Episode, ctx: RuleContext, warnings: string[
     const beats = scene.beats ?? [];
     const v = scene.visual;
     const hasRenderer =
-      v.mode === "text" || (v.mode === "motion" && BEAT_RENDERABLE_TEMPLATES.has(v.template));
-    const nonCameraBeats = beats.filter((b) => b.action !== "camera");
+      v.mode === "text" ||
+      KICKER_MODES.has(v.mode) ||
+      (v.mode === "motion" && BEAT_RENDERABLE_TEMPLATES.has(v.template));
+    const nonCameraBeats = beats.filter((b) => b.action !== "camera" && b.action !== "move");
 
     if (nonCameraBeats.length && !hasRenderer) {
-      warnings.push(`scene "${scene.id}": no beat renderer for this template in Phase 1`);
+      warnings.push(`scene "${scene.id}": no beat renderer for this visual mode`);
     }
 
     for (const beat of beats) {
@@ -529,6 +535,11 @@ function checkCameraBeats(episode: Episode, ctx: RuleContext, errors: string[], 
   }
 }
 
+// flow still has ambient packets and vector-space still has the point cloud under a trucking
+// camera when depthField is "off" — depthField only controls the far/mid ParallaxField, and
+// these two modes' own near-layer content keeps moving regardless.
+const DEPTH_EXEMPT_MODES = new Set(["flow", "vector-space"]);
+
 function checkDepthCoverage(episode: Episode, warnings: string[]) {
   for (const scene of episode.scenes) {
     const v = scene.visual;
@@ -537,6 +548,7 @@ function checkDepthCoverage(episode: Episode, warnings: string[]) {
     if (
       depthField === "off" &&
       !hasBackground &&
+      !DEPTH_EXEMPT_MODES.has(v.mode) &&
       scene.durationInFrames !== undefined &&
       scene.durationInFrames > 45
     ) {
@@ -579,6 +591,189 @@ function checkTransitions(episode: Episode, warnings: string[]) {
   }
 }
 
+function checkFlowScenes(episode: Episode, errors: string[], warnings: string[]) {
+  for (const scene of episode.scenes) {
+    if (scene.visual.mode !== "flow") continue;
+    const v = scene.visual;
+    const beats = scene.beats ?? [];
+
+    const nodeIds = new Set<string>();
+    for (const node of v.nodes) {
+      if (nodeIds.has(node.id)) {
+        errors.push(`scene "${scene.id}": duplicate node id "${node.id}"`);
+      }
+      nodeIds.add(node.id);
+    }
+    const edgeIds = new Set<string>();
+    for (const edge of v.edges) {
+      if (edgeIds.has(edge.id)) {
+        errors.push(`scene "${scene.id}": duplicate edge id "${edge.id}"`);
+      }
+      edgeIds.add(edge.id);
+      if (edge.from === edge.to) {
+        errors.push(`scene "${scene.id}": edge "${edge.id}" has from === to ("${edge.from}")`);
+      }
+      if (!nodeIds.has(edge.from)) {
+        errors.push(
+          `scene "${scene.id}": edge "${edge.id}" references unknown node "${edge.from}" — valid nodes: ${[...nodeIds].join(", ")}`,
+        );
+      }
+      if (!nodeIds.has(edge.to)) {
+        errors.push(
+          `scene "${scene.id}": edge "${edge.id}" references unknown node "${edge.to}" — valid nodes: ${[...nodeIds].join(", ")}`,
+        );
+      }
+    }
+
+    for (const beat of beats) {
+      if (!beat.text) continue;
+      const target = parseBeatTarget(beat.text);
+      if (target.kind === "node" && !nodeIds.has(target.id)) {
+        errors.push(`scene "${scene.id}": beat "${beat.at}" targets unknown node "${target.id}"`);
+      }
+      if (target.kind === "edge" && !edgeIds.has(target.id)) {
+        errors.push(`scene "${scene.id}": beat "${beat.at}" targets unknown edge "${target.id}"`);
+      }
+      if (target.kind === "point") {
+        errors.push(
+          `scene "${scene.id}": beat "${beat.at}" targets "${beat.text}" — point: is vector-space vocabulary, not flow`,
+        );
+      }
+      if (beat.action === "move" && target.kind !== "edge") {
+        errors.push(
+          `scene "${scene.id}": move beat "${beat.at}" must target an edge:<id> on a flow scene`,
+        );
+      }
+      if (beat.action === "swap" && target.kind !== "text") {
+        errors.push(
+          `scene "${scene.id}": swap beat "${beat.at}" targets an address ("${beat.text}") — did you mean move or reveal?`,
+        );
+      }
+    }
+
+    const touchedNodes = new Set(v.edges.flatMap((e) => [e.from, e.to]));
+    for (const node of v.nodes) {
+      if (!touchedNodes.has(node.id)) {
+        warnings.push(`scene "${scene.id}": node "${node.id}" has no edge — will sit there with no traffic`);
+      }
+    }
+
+    const box = getSafeContentBox("9:16");
+    for (let i = 0; i < v.nodes.length; i++) {
+      for (let j = i + 1; j < v.nodes.length; j++) {
+        const a = nodeCentre(v.nodes[i], box);
+        const b = nodeCentre(v.nodes[j], box);
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist < 240) {
+          warnings.push(
+            `scene "${scene.id}": nodes "${v.nodes[i].id}" and "${v.nodes[j].id}" are ${Math.round(dist)}px apart at 9:16 — labels will overlap; there is no auto-layout`,
+          );
+        }
+      }
+    }
+
+    if (v.status && !v.edges.some((e) => e.kind === "response")) {
+      warnings.push(
+        `scene "${scene.id}": status is set but no edge has kind "response" — the status pill appears on a response packet's arrival; nothing will trigger it`,
+      );
+    }
+
+    if (!beats.some((b) => b.action === "move")) {
+      warnings.push(
+        `scene "${scene.id}": no move beats — only ambient traffic; a move beat is what makes a packet read as the thing being described`,
+      );
+    }
+  }
+}
+
+function checkVectorSpaceScenes(episode: Episode, errors: string[], warnings: string[]) {
+  for (const scene of episode.scenes) {
+    if (scene.visual.mode !== "vector-space") continue;
+    const v = scene.visual;
+    const beats = scene.beats ?? [];
+
+    const pointIds = new Set<string>();
+    for (const point of v.points) {
+      if (pointIds.has(point.id)) {
+        errors.push(`scene "${scene.id}": duplicate point id "${point.id}"`);
+      }
+      pointIds.add(point.id);
+    }
+
+    if (v.k > v.points.length) {
+      errors.push(
+        `scene "${scene.id}": k (${v.k}) is greater than the number of named points (${v.points.length}) — the glow can never reach k; filler points are not addressable`,
+      );
+    }
+
+    let moveCount = 0;
+    for (const beat of beats) {
+      if (!beat.text) continue;
+      const target = parseBeatTarget(beat.text);
+      if (target.kind === "point" && !pointIds.has(target.id)) {
+        errors.push(`scene "${scene.id}": beat "${beat.at}" targets unknown point "${target.id}"`);
+      }
+      if (target.kind === "node" || target.kind === "edge") {
+        errors.push(
+          `scene "${scene.id}": beat "${beat.at}" targets "${beat.text}" — node:/edge: is flow vocabulary, not vector-space`,
+        );
+      }
+      if (beat.action === "move") {
+        moveCount++;
+        const isValid = target.kind === "point" || (target.kind === "reserved" && target.word === "origin");
+        if (!isValid) {
+          errors.push(
+            `scene "${scene.id}": move beat "${beat.at}" must target a point:<id> or "origin" on a vector-space scene`,
+          );
+        }
+      }
+      if (beat.action === "swap" && target.kind !== "text") {
+        errors.push(
+          `scene "${scene.id}": swap beat "${beat.at}" targets an address ("${beat.text}") — did you mean move or reveal?`,
+        );
+      }
+    }
+
+    if (v.cloudCount < 120 && scene.durationInFrames !== undefined && scene.durationInFrames > 90) {
+      warnings.push(
+        `scene "${scene.id}": cloudCount (${v.cloudCount}) is too sparse to register as motion on a ${scene.durationInFrames}-frame scene`,
+      );
+    }
+    if (moveCount === 0) {
+      warnings.push(
+        `scene "${scene.id}": no move beats — the orb will only drift; a move beat is what makes the retrieval land`,
+      );
+    }
+    if (moveCount > 4) {
+      warnings.push(`scene "${scene.id}": ${moveCount} move beats — the orb will never settle`);
+    }
+  }
+}
+
+const MOVE_RENDERABLE_MODES = new Set(["flow", "vector-space"]);
+
+function checkMoveBeats(episode: Episode, errors: string[]) {
+  for (const scene of episode.scenes) {
+    const beats = scene.beats ?? [];
+    if (!beats.some((b) => b.action === "move")) continue;
+    if (!MOVE_RENDERABLE_MODES.has(scene.visual.mode)) {
+      errors.push(`scene "${scene.id}": no move renderer for this visual mode ("${scene.visual.mode}")`);
+    }
+  }
+}
+
+const DEFERRED_MODES = new Set(["stack", "isometric", "terminal"]);
+
+function checkDeferredModes(episode: Episode, errors: string[]) {
+  for (const scene of episode.scenes) {
+    if (DEFERRED_MODES.has(scene.visual.mode)) {
+      errors.push(
+        `scene "${scene.id}": visual mode "${scene.visual.mode}" has no renderer yet (schema-only in Phase 3) — it will render nothing`,
+      );
+    }
+  }
+}
+
 /** Business rules that need filesystem/cast/license context, beyond what zod alone can check. */
 export const validateEpisodeRules = (
   episode: Episode,
@@ -602,6 +797,10 @@ export const validateEpisodeRules = (
   checkCameraBeats(episode, ctx, errors, warnings);
   checkDepthCoverage(episode, warnings);
   checkTransitions(episode, warnings);
+  checkFlowScenes(episode, errors, warnings);
+  checkVectorSpaceScenes(episode, errors, warnings);
+  checkMoveBeats(episode, errors);
+  checkDeferredModes(episode, errors);
 
   return { errors, warnings };
 };

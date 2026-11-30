@@ -177,6 +177,29 @@ const IDLE_COMPONENTS: IdleComponent[] = [
   { period: 330, ax: 12, ay: 10, ascale: 0.012, phaseKey: ":c" },
 ];
 
+/**
+ * The worst-case camera excursion a scene can reach: the largest scale and |x|/|y| over the
+ * targets its own keys actually use, plus the full idle amplitude at `layer`.
+ *
+ * A mode that frames its own content (vector-space's orthographic rig) needs this to reserve
+ * exactly the headroom its camera will use — no more, so the content is not shrunk for a truck
+ * that never happens, and no less, so a `close` key cannot push the content past the frame.
+ */
+export const cameraBounds = (
+  keys: CameraKey[],
+  layer: DepthLayer,
+): { scale: number; x: number; y: number } => {
+  const targets: CameraTarget[] = ["wide", ...keys.map((k) => k.target)];
+  const depth = DEPTH[layer];
+  const sum = (pick: (c: IdleComponent) => number) =>
+    IDLE_COMPONENTS.reduce((total, c) => total + pick(c), 0) * depth;
+  return {
+    scale: Math.max(...targets.map((t) => CAMERA_TARGETS[t].scale)) + sum((c) => c.ascale),
+    x: Math.max(...targets.map((t) => Math.abs(CAMERA_TARGETS[t].x))) + sum((c) => c.ax),
+    y: Math.max(...targets.map((t) => Math.abs(CAMERA_TARGETS[t].y))) + sum((c) => c.ay),
+  };
+};
+
 /** Scene-local, layer-specific idle offset. Added to the camera state before layerStyle(). */
 export const idleOffset = (
   frame: number,

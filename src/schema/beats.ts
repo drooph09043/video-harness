@@ -1,8 +1,32 @@
 import { z } from "zod";
 import { cameraTargetSchema, CAMERA_TARGETS_LIST } from "./camera";
 
-export const beatActionSchema = z.enum(["reveal", "swap", "emphasize", "camera"]);
+export const beatActionSchema = z.enum(["reveal", "swap", "emphasize", "camera", "move"]);
 export type BeatAction = z.infer<typeof beatActionSchema>;
+
+export type BeatTarget =
+  | { kind: "node"; id: string }
+  | { kind: "edge"; id: string }
+  | { kind: "point"; id: string }
+  | { kind: "reserved"; word: "origin" | "status" }
+  | { kind: "text"; text: string };
+
+const ADDRESS_RE = /^(node|edge|point):([a-z0-9][a-z0-9-]*)$/;
+
+/** "node:api" -> { kind: "node", id: "api" }. Anything that doesn't match the prefix form (or
+ *  one of the two reserved bare words) is returned as { kind: "text" } verbatim, so every
+ *  Phase 1/2 beat's `text` parses unchanged — no existing beat contains a colon. */
+export const parseBeatTarget = (text: string): BeatTarget => {
+  const match = ADDRESS_RE.exec(text);
+  if (match) {
+    const kind = match[1] as "node" | "edge" | "point";
+    return { kind, id: match[2] };
+  }
+  if (text === "origin" || text === "status") {
+    return { kind: "reserved", word: text };
+  }
+  return { kind: "text", text };
+};
 
 export const sceneBeatSchema = z
   .object({
@@ -43,6 +67,21 @@ export const sceneBeatSchema = z
         code: "custom",
         path: ["text"],
         message: `camera beat target "${beat.text}" is not one of: ${CAMERA_TARGETS_LIST}`,
+      });
+    }
+    if (beat.action === "move" && !beat.text) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["text"],
+        message:
+          'beat action "move" needs `text` naming what moves (e.g. "edge:req", "point:relevant")',
+      });
+    }
+    if (beat.action === "move" && beat.text && parseBeatTarget(beat.text).kind === "text") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["text"],
+        message: `move target "${beat.text}" is not an address — use node:/edge:/point:<id> or "origin"`,
       });
     }
   });

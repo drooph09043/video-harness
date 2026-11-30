@@ -1,0 +1,29 @@
+{
+  "file": "docs\\benchmarks\\grammar-pack\\prior-camera-engine\\how-apis-work_9x16_fulls_1.mp4",
+  "label": "camera-engine",
+  "duration_s": 32.3,
+  "width": 1080,
+  "height": 1920,
+  "fps": 30.0,
+  "has_audio": true,
+  "visual_novelty_pct": 84.4,
+  "static_pct": 8.8,
+  "dead_hold_count": 1,
+  "dead_hold_total_s": 1.7,
+  "longest_static_s": 1.7,
+  "motion_energy_mean": 11.2,
+  "motion_energy_cv": 1.26,
+  "full_frame_motion_pct": 83.4,
+  "cuts": 1,
+  "cuts_per_min": 1.9,
+  "black_s": 0,
+  "integrated_lufs": -14.1,
+  "true_peak_dbtp": -0.1,
+  "loudness_range_lu": 1.6,
+  "silence_pct": 0.0,
+  "flags": [
+    "1 dead holds >1.5s",
+    "few visual changes (<8 cuts/min)",
+    "true peak > -1 dBTP"
+  ]
+}

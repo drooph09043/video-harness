@@ -22,7 +22,8 @@
       "visual": {
         "mode": "motion",
         "template": "kinetic-title",
-        "backgroundTreatment": "still"
+        "backgroundTreatment": "still",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "fade",
@@ -51,7 +52,8 @@
       "visual": {
         "mode": "motion",
         "template": "lower-third",
-        "backgroundTreatment": "still"
+        "backgroundTreatment": "still",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "cut",
@@ -62,15 +64,13 @@
           "brief": "soft whoosh transition",
           "startFrame": 28,
           "volume": 0.6,
-          "fromBeat": "1",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "1"
         },
         {
           "brief": "soft whoosh transition",
           "startFrame": 110,
           "volume": 0.6,
-          "fromBeat": "4",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "4"
         }
       ],
       "beats": [
@@ -141,7 +141,8 @@
       "visual": {
         "mode": "motion",
         "template": "lower-third",
-        "backgroundTreatment": "still"
+        "backgroundTreatment": "still",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "whip",
@@ -158,8 +159,7 @@
           "brief": "soft whoosh transition",
           "startFrame": 100,
           "volume": 0.6,
-          "fromBeat": "4",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "4"
         }
       ],
       "beats": [
@@ -233,9 +233,36 @@
       "durationInFrames": 200,
       "narration": "The most relevant document gets pulled and placed right next to the answer being written, ready to be quoted directly.",
       "visual": {
-        "mode": "motion",
-        "template": "lower-third",
-        "backgroundTreatment": "still"
+        "mode": "vector-space",
+        "points": [
+          {
+            "id": "relevant",
+            "label": "THE RELEVANT DOC",
+            "cluster": "near"
+          },
+          {
+            "id": "n1",
+            "cluster": "near"
+          },
+          {
+            "id": "n2",
+            "cluster": "near"
+          },
+          {
+            "id": "f1",
+            "cluster": "far"
+          },
+          {
+            "id": "f2",
+            "cluster": "far"
+          }
+        ],
+        "cloudCount": 260,
+        "k": 3,
+        "query": {
+          "label": "QUERY"
+        },
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "whip",
@@ -246,18 +273,23 @@
           "brief": "soft whoosh transition",
           "startFrame": 22,
           "volume": 0.6,
-          "fromBeat": "0",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "1"
         },
         {
           "brief": "soft whoosh transition",
           "startFrame": 169,
           "volume": 0.6,
-          "fromBeat": "5",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "6"
         }
       ],
       "beats": [
+        {
+          "at": "word:pulled",
+          "action": "move",
+          "text": "point:relevant",
+          "offsetFrames": 0,
+          "sfx": false
+        },
         {
           "at": "word:document",
           "action": "swap",
@@ -274,6 +306,7 @@
         {
           "at": "word:placed",
           "action": "emphasize",
+          "text": "point:relevant",
           "offsetFrames": 0,
           "sfx": true
         },
@@ -319,7 +352,8 @@
       "visual": {
         "mode": "motion",
         "template": "lower-third",
-        "backgroundTreatment": "still"
+        "backgroundTreatment": "still",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "whip",
@@ -336,15 +370,13 @@
           "brief": "soft whoosh transition",
           "startFrame": 40,
           "volume": 0.6,
-          "fromBeat": "1",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "1"
         },
         {
           "brief": "soft whoosh transition",
           "startFrame": 148,
           "volume": 0.6,
-          "fromBeat": "5",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "5"
         }
       ],
       "beats": [
@@ -409,7 +441,8 @@
       "visual": {
         "mode": "motion",
         "template": "title-card",
-        "backgroundTreatment": "still"
+        "backgroundTreatment": "still",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "fade",
@@ -420,8 +453,7 @@
           "brief": "soft whoosh transition",
           "startFrame": 0,
           "volume": 0.6,
-          "fromBeat": "0",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "0"
         }
       ],
       "beats": [

@@ -679,3 +679,209 @@ describe("checkTransitions", () => {
     expect(warnings.some((w) => w.includes("eats a third of the scene"))).toBe(true);
   });
 });
+
+describe("checkFlowScenes", () => {
+  const flowScene = (overrides: Record<string, unknown> = {}) => ({
+    id: "s1",
+    narration: "send the request now",
+    visual: {
+      mode: "flow",
+      nodes: [
+        { id: "app", label: "APP", x: 0.5, y: 0.1, shape: "rounded", tone: "primary" },
+        { id: "door", label: "DOOR", x: 0.5, y: 0.8, shape: "cloud", tone: "neutral" },
+      ],
+      edges: [{ id: "get", from: "app", to: "door", curve: 0.2, kind: "request" }],
+      depthField: "auto",
+      backgroundTreatment: "still",
+      ...overrides,
+    },
+    characters: [],
+    sfx: [],
+    beats: [],
+    transitionIn: "cut",
+    transitionOut: "cut",
+    ctaEndCard: false,
+    durationInFrames: 90,
+  }) as unknown as Episode["scenes"][number];
+
+  it("errors on an edge referencing an unknown node", () => {
+    const episode = baseEpisode({
+      scenes: [
+        flowScene({
+          edges: [{ id: "get", from: "app", to: "missing", curve: 0.2, kind: "request" }],
+        }),
+      ],
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("unknown node") && e.includes("missing"))).toBe(true);
+  });
+
+  it("errors on duplicate node ids", () => {
+    const episode = baseEpisode({
+      scenes: [
+        flowScene({
+          nodes: [
+            { id: "app", label: "A", x: 0.1, y: 0.1, shape: "rounded", tone: "neutral" },
+            { id: "app", label: "B", x: 0.9, y: 0.9, shape: "rounded", tone: "neutral" },
+          ],
+        }),
+      ],
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("duplicate node id"))).toBe(true);
+  });
+
+  it("errors on an edge with from === to", () => {
+    const episode = baseEpisode({
+      scenes: [flowScene({ edges: [{ id: "get", from: "app", to: "app", curve: 0, kind: "request" }] })],
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("from === to"))).toBe(true);
+  });
+
+  it("errors on a move beat targeting a node instead of an edge", () => {
+    const episode = baseEpisode({
+      scenes: [flowScene({})].map((s) => ({
+        ...s,
+        beats: [{ at: "word:request", action: "move", text: "node:app", offsetFrames: 0, sfx: false }],
+      })),
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("must target an edge"))).toBe(true);
+  });
+
+  it("errors on a swap beat targeting an address", () => {
+    const episode = baseEpisode({
+      scenes: [flowScene({})].map((s) => ({
+        ...s,
+        beats: [{ at: "word:request", action: "swap", text: "edge:get", offsetFrames: 0, sfx: false }],
+      })),
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("did you mean move or reveal"))).toBe(true);
+  });
+
+  it("warns on a node with no edge", () => {
+    const episode = baseEpisode({
+      scenes: [
+        flowScene({
+          nodes: [
+            { id: "app", label: "A", x: 0.1, y: 0.1, shape: "rounded", tone: "neutral" },
+            { id: "door", label: "D", x: 0.9, y: 0.9, shape: "rounded", tone: "neutral" },
+            { id: "orphan", label: "O", x: 0.5, y: 0.5, shape: "rounded", tone: "neutral" },
+          ],
+          edges: [{ id: "get", from: "app", to: "door", curve: 0.2, kind: "request" }],
+        }),
+      ],
+    });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes('"orphan"') && w.includes("no edge"))).toBe(true);
+  });
+
+  it("warns when there are no move beats at all", () => {
+    const episode = baseEpisode({ scenes: [flowScene({})] });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("only ambient traffic"))).toBe(true);
+  });
+});
+
+describe("checkVectorSpaceScenes", () => {
+  const vsScene = (overrides: Record<string, unknown> = {}) => ({
+    id: "s1",
+    narration: "the relevant document gets pulled",
+    visual: {
+      mode: "vector-space",
+      points: [{ id: "relevant", label: "DOC", cluster: "near" }],
+      cloudCount: 260,
+      k: 1,
+      query: {},
+      depthField: "auto",
+      ...overrides,
+    },
+    characters: [],
+    sfx: [],
+    beats: [],
+    transitionIn: "cut",
+    transitionOut: "cut",
+    ctaEndCard: false,
+    durationInFrames: 200,
+  }) as unknown as Episode["scenes"][number];
+
+  it("errors when k exceeds the number of named points", () => {
+    const episode = baseEpisode({ scenes: [vsScene({ k: 5 })] });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("glow can never reach k"))).toBe(true);
+  });
+
+  it("errors on a move beat targeting an unknown point", () => {
+    const episode = baseEpisode({
+      scenes: [vsScene({})].map((s) => ({
+        ...s,
+        beats: [{ at: "word:pulled", action: "move", text: "point:missing", offsetFrames: 0, sfx: false }],
+      })),
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("unknown point"))).toBe(true);
+  });
+
+  it("accepts a move beat targeting origin", () => {
+    const episode = baseEpisode({
+      scenes: [vsScene({})].map((s) => ({
+        ...s,
+        beats: [{ at: "word:pulled", action: "move", text: "origin", offsetFrames: 0, sfx: false }],
+      })),
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("must target a point"))).toBe(false);
+  });
+
+  it("warns when cloudCount is too sparse for a long scene", () => {
+    const episode = baseEpisode({ scenes: [vsScene({ cloudCount: 80 })] });
+    const { warnings } = validateEpisodeRules(episode, baseCtx);
+    expect(warnings.some((w) => w.includes("too sparse"))).toBe(true);
+  });
+});
+
+describe("checkMoveBeats", () => {
+  it("errors when a move beat is on a mode with no move renderer", () => {
+    const episode = baseEpisode({
+      scenes: [
+        {
+          id: "s1",
+          narration: "hi there",
+          visual: { mode: "text", background: "solid", depthField: "auto" },
+          characters: [],
+          sfx: [],
+          beats: [{ at: "word:hi", action: "move", text: "node:x", offsetFrames: 0, sfx: false }],
+          transitionIn: "cut",
+          transitionOut: "cut",
+          ctaEndCard: false,
+        } as unknown as Episode["scenes"][number],
+      ],
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("no move renderer"))).toBe(true);
+  });
+});
+
+describe("checkDeferredModes", () => {
+  it("errors on a stack/isometric/terminal scene, since they have no renderer yet", () => {
+    const episode = baseEpisode({
+      scenes: [
+        {
+          id: "s1",
+          narration: "hi there",
+          visual: { mode: "terminal", lines: [{ id: "l1", text: "hello", kind: "output" }], highlights: [], typeSpeedCps: 28, depthField: "auto" },
+          characters: [],
+          sfx: [],
+          beats: [],
+          transitionIn: "cut",
+          transitionOut: "cut",
+          ctaEndCard: false,
+        } as unknown as Episode["scenes"][number],
+      ],
+    });
+    const { errors } = validateEpisodeRules(episode, baseCtx);
+    expect(errors.some((e) => e.includes("no renderer yet"))).toBe(true);
+  });
+});

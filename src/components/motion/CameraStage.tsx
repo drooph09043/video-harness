@@ -21,6 +21,10 @@ type Props = {
   far?: React.ReactNode;
   /** Rendered at mid depth — the ParallaxField. */
   mid?: React.ReactNode;
+  /** Renders children in an untransformed AbsoluteFill. For a mode that consumes the camera
+   *  state itself (vector-space's orthographic rig) — far/mid still move, near does not, which
+   *  avoids double-applying the camera. */
+  nearStatic?: boolean;
   /** The scene's own template output, at near depth. */
   children: React.ReactNode;
 };
@@ -44,6 +48,7 @@ export const CameraStage: React.FC<Props> = ({
   idleOnly,
   far,
   mid,
+  nearStatic,
   children,
 }) => {
   const frame = useCurrentFrame();
@@ -69,7 +74,11 @@ export const CameraStage: React.FC<Props> = ({
       {mid && (
         <AbsoluteFill style={layerStyle(midState, "mid", safeArea)}>{mid}</AbsoluteFill>
       )}
-      <AbsoluteFill style={layerStyle(nearState, "near", safeArea)}>{children}</AbsoluteFill>
+      {nearStatic ? (
+        <AbsoluteFill>{children}</AbsoluteFill>
+      ) : (
+        <AbsoluteFill style={layerStyle(nearState, "near", safeArea)}>{children}</AbsoluteFill>
+      )}
     </AbsoluteFill>
   );
 };

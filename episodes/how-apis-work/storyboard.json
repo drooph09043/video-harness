@@ -22,7 +22,8 @@
       "visual": {
         "mode": "motion",
         "template": "kinetic-title",
-        "backgroundTreatment": "still"
+        "backgroundTreatment": "still",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "fade",
@@ -52,7 +53,8 @@
         "mode": "motion",
         "template": "lower-third",
         "backgroundAssetPath": "episodes/how-apis-work/assets/dining-room.png",
-        "backgroundTreatment": "ken-burns"
+        "backgroundTreatment": "ken-burns",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "cut",
@@ -63,15 +65,13 @@
           "brief": "soft whoosh transition",
           "startFrame": 24,
           "volume": 0.6,
-          "fromBeat": "0",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "0"
         },
         {
           "brief": "soft whoosh transition",
           "startFrame": 134,
           "volume": 0.6,
-          "fromBeat": "4",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "4"
         }
       ],
       "beats": [
@@ -137,7 +137,8 @@
         "mode": "motion",
         "template": "lower-third",
         "backgroundAssetPath": "episodes/how-apis-work/assets/kitchen-pass.png",
-        "backgroundTreatment": "ken-burns"
+        "backgroundTreatment": "ken-burns",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "whip",
@@ -148,15 +149,13 @@
           "brief": "soft whoosh transition",
           "startFrame": 14,
           "volume": 0.6,
-          "fromBeat": "0",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "0"
         },
         {
           "brief": "soft whoosh transition",
           "startFrame": 146,
           "volume": 0.6,
-          "fromBeat": "5",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "5"
         }
       ],
       "beats": [
@@ -230,11 +229,64 @@
       "id": "beat-3",
       "durationInFrames": 132,
       "narration": "GET. POST. PUT. DELETE. Different orders, same waiter, same kitchen door.",
+      "onScreenText": "FOUR VERBS, ONE DOOR",
       "visual": {
-        "mode": "motion",
-        "template": "lower-third",
-        "backgroundAssetPath": "episodes/how-apis-work/assets/kitchen-pass.png",
-        "backgroundTreatment": "ken-burns"
+        "mode": "flow",
+        "nodes": [
+          {
+            "id": "app",
+            "label": "YOUR APP",
+            "x": 0.5,
+            "y": 0.12,
+            "shape": "rounded",
+            "tone": "primary"
+          },
+          {
+            "id": "door",
+            "label": "KITCHEN DOOR",
+            "x": 0.5,
+            "y": 0.8,
+            "shape": "cloud",
+            "tone": "neutral"
+          }
+        ],
+        "edges": [
+          {
+            "id": "get",
+            "from": "app",
+            "to": "door",
+            "curve": 0.45,
+            "packetLabel": "GET",
+            "kind": "request"
+          },
+          {
+            "id": "post",
+            "from": "app",
+            "to": "door",
+            "curve": 0.15,
+            "packetLabel": "POST",
+            "kind": "request"
+          },
+          {
+            "id": "put",
+            "from": "app",
+            "to": "door",
+            "curve": -0.15,
+            "packetLabel": "PUT",
+            "kind": "request"
+          },
+          {
+            "id": "del",
+            "from": "app",
+            "to": "door",
+            "curve": -0.45,
+            "packetLabel": "DELETE",
+            "kind": "request"
+          }
+        ],
+        "backgroundTreatment": "ken-burns",
+        "depthField": "auto",
+        "backgroundAssetPath": "episodes/how-apis-work/assets/kitchen-pass.png"
       },
       "characters": [],
       "transitionIn": "whip",
@@ -246,22 +298,36 @@
           "startFrame": 0,
           "volume": 1,
           "src": "assets/sfx/notification-ping/878433.mp3"
-        },
-        {
-          "brief": "soft whoosh transition",
-          "startFrame": 28,
-          "volume": 0.6,
-          "fromBeat": "0",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
         }
       ],
       "beats": [
         {
-          "at": "word:delete",
-          "action": "swap",
-          "text": "GET POST PUT DELETE",
+          "at": "word:get",
+          "action": "move",
+          "text": "edge:get",
           "offsetFrames": 0,
-          "sfx": true
+          "sfx": false
+        },
+        {
+          "at": "word:post",
+          "action": "move",
+          "text": "edge:post",
+          "offsetFrames": 0,
+          "sfx": false
+        },
+        {
+          "at": "word:put",
+          "action": "move",
+          "text": "edge:put",
+          "offsetFrames": 0,
+          "sfx": false
+        },
+        {
+          "at": "word:delete",
+          "action": "move",
+          "text": "edge:del",
+          "offsetFrames": 0,
+          "sfx": false
         },
         {
           "at": "word:orders",
@@ -272,6 +338,7 @@
         {
           "at": "word:kitchen",
           "action": "emphasize",
+          "text": "node:door",
           "offsetFrames": 0,
           "sfx": true
         },
@@ -317,8 +384,9 @@
           }
         ],
         "annotations": [
-          "Typical breakdown in milliseconds \u2014 varies a lot by network and server load"
-        ]
+          "Typical breakdown in milliseconds — varies a lot by network and server load"
+        ],
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "whip",
@@ -350,7 +418,8 @@
         "mode": "motion",
         "template": "title-card",
         "backgroundAssetPath": "episodes/how-apis-work/assets/dining-room.png",
-        "backgroundTreatment": "ken-burns"
+        "backgroundTreatment": "ken-burns",
+        "depthField": "auto"
       },
       "characters": [],
       "transitionIn": "fade",
@@ -361,8 +430,7 @@
           "brief": "soft whoosh transition",
           "startFrame": 71,
           "volume": 0.6,
-          "fromBeat": "1",
-          "src": "assets/sfx/soft-whoosh-transition/521039.mp3"
+          "fromBeat": "1"
         }
       ],
       "beats": [
