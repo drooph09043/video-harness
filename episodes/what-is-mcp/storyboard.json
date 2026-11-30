@@ -138,8 +138,28 @@
       "durationInFrames": 138,
       "narration": "MCP is one standard plug. Any assistant, any tool, same socket.",
       "visual": {
-        "mode": "motion",
-        "template": "lower-third",
+        "mode": "stack",
+        "layers": [
+          {
+            "id": "assistant",
+            "label": "ASSISTANT",
+            "sublabel": "any client",
+            "tone": "neutral"
+          },
+          {
+            "id": "mcp",
+            "label": "MCP",
+            "sublabel": "one standard plug",
+            "tone": "primary"
+          },
+          {
+            "id": "tool",
+            "label": "TOOL",
+            "sublabel": "any server",
+            "tone": "neutral"
+          }
+        ],
+        "projection": "oblique",
         "backgroundTreatment": "still",
         "depthField": "auto"
       },
@@ -163,38 +183,48 @@
       ],
       "beats": [
         {
-          "at": "word:standard",
-          "action": "emphasize",
+          "at": "word:mcp",
+          "action": "reveal",
+          "text": "layer:mcp",
           "offsetFrames": 0,
-          "sfx": false
+          "sfx": true
         },
         {
           "at": "word:plug",
-          "action": "swap",
-          "text": "ONE STANDARD PLUG",
+          "action": "emphasize",
+          "text": "layer:mcp",
           "offsetFrames": 0,
           "sfx": true
         },
         {
           "at": "word:assistant",
-          "action": "emphasize",
+          "action": "reveal",
+          "text": "layer:assistant",
           "offsetFrames": 0,
-          "sfx": false
+          "sfx": true
         },
         {
           "at": "word:tool",
-          "action": "emphasize",
+          "action": "reveal",
+          "text": "layer:tool",
           "offsetFrames": 0,
-          "sfx": false
+          "sfx": true
         },
         {
           "at": "word:socket",
           "action": "emphasize",
+          "text": "layer:mcp",
           "offsetFrames": 0,
-          "sfx": false
+          "sfx": true
         },
         {
-          "at": "word:plug",
+          "at": "word:standard",
+          "action": "emphasize",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:mcp",
           "action": "camera",
           "text": "close",
           "offsetFrames": -4,
@@ -204,10 +234,11 @@
           "at": "word:socket",
           "action": "camera",
           "text": "wide",
-          "offsetFrames": 0,
+          "offsetFrames": -10,
           "sfx": false
         }
-      ]
+      ],
+      "onScreenText": "ONE STANDARD PLUG"
     },
     {
       "id": "beat-3",
@@ -363,8 +394,50 @@
       "durationInFrames": 202,
       "narration": "The assistant picks a tool and sends a request in the same shape every time, no matter the assistant or the tool.",
       "visual": {
-        "mode": "motion",
-        "template": "lower-third",
+        "mode": "terminal",
+        "title": "tools/call",
+        "lines": [
+          {
+            "id": "req",
+            "text": "POST /mcp",
+            "kind": "prompt"
+          },
+          {
+            "id": "method",
+            "text": "\"method\": \"tools/call\"",
+            "kind": "output"
+          },
+          {
+            "id": "name",
+            "text": "\"name\": \"search_docs\"",
+            "kind": "output"
+          },
+          {
+            "id": "args",
+            "text": "\"arguments\": { \"q\": \"mcp\" }",
+            "kind": "output"
+          },
+          {
+            "id": "note",
+            "text": "# same shape, any tool",
+            "kind": "comment"
+          }
+        ],
+        "highlights": [
+          {
+            "id": "verb",
+            "line": "method",
+            "from": 10,
+            "to": 22
+          },
+          {
+            "id": "tool",
+            "line": "name",
+            "from": 8,
+            "to": 21
+          }
+        ],
+        "typeSpeedCps": 26,
         "backgroundTreatment": "still",
         "depthField": "auto"
       },
@@ -395,38 +468,50 @@
       "beats": [
         {
           "at": "word:picks",
-          "action": "emphasize",
+          "action": "reveal",
+          "text": "line:req",
           "offsetFrames": 0,
           "sfx": true
         },
         {
           "at": "word:sends",
-          "action": "emphasize",
+          "action": "reveal",
+          "text": "line:method",
           "offsetFrames": 0,
           "sfx": true
         },
         {
           "at": "word:request",
-          "action": "swap",
-          "text": "A REQUEST",
+          "action": "reveal",
+          "text": "line:name",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:shape",
+          "action": "reveal",
+          "text": "line:args",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:matter",
+          "action": "reveal",
+          "text": "line:note",
           "offsetFrames": 0,
           "sfx": true
         },
         {
           "at": "word:shape",
           "action": "emphasize",
-          "offsetFrames": 0,
-          "sfx": true
-        },
-        {
-          "at": "word:time",
-          "action": "emphasize",
-          "offsetFrames": 0,
+          "text": "highlight:verb",
+          "offsetFrames": 18,
           "sfx": true
         },
         {
           "at": "word:assistant#2",
           "action": "emphasize",
+          "text": "highlight:tool",
           "offsetFrames": 0,
           "sfx": true
         },
@@ -434,6 +519,12 @@
           "at": "word:tool#2",
           "action": "swap",
           "text": "ANY TOOL",
+          "offsetFrames": 0,
+          "sfx": true
+        },
+        {
+          "at": "word:time",
+          "action": "emphasize",
           "offsetFrames": 0,
           "sfx": true
         },
@@ -451,7 +542,8 @@
           "offsetFrames": -20,
           "sfx": false
         }
-      ]
+      ],
+      "onScreenText": "THE SAME SHAPE"
     },
     {
       "id": "takeaway",

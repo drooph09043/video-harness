@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Episode } from "./episode";
 import type { Cast } from "./cast";
+import type { VisualMode } from "./visual";
 import { FORMATS, getSafeContentBox } from "../formats";
 import { normalizeWord, parseAnchor, parseBeatTarget, resolveBeat, type TimedWord } from "./beats";
 import { MOVE_FRAMES } from "../components/motion/camera";
@@ -402,7 +403,7 @@ const BEAT_RENDERABLE_TEMPLATES = new Set(["kinetic-title", "title-card", "lower
 // `move` beats only render on flow/vector-space (see checkMoveBeats). `reveal`/`swap`/
 // `emphasize` render on text, the narrower BEAT_RENDERABLE_TEMPLATES motion templates, and (via
 // the kicker line) flow/vector-space.
-const KICKER_MODES = new Set(["flow", "vector-space"]);
+const KICKER_MODES = new Set(["flow", "vector-space", "terminal", "stack", "isometric"]);
 
 function checkBeatCoverage(episode: Episode, ctx: RuleContext, warnings: string[]) {
   const sceneWords = loadSceneWords(ctx);
@@ -414,7 +415,9 @@ function checkBeatCoverage(episode: Episode, ctx: RuleContext, warnings: string[
       v.mode === "text" ||
       KICKER_MODES.has(v.mode) ||
       (v.mode === "motion" && BEAT_RENDERABLE_TEMPLATES.has(v.template));
-    const nonCameraBeats = beats.filter((b) => b.action !== "camera" && b.action !== "move");
+    const nonCameraBeats = beats.filter(
+      (b) => b.action !== "camera" && b.action !== "move" && b.action !== "count",
+    );
 
     if (nonCameraBeats.length && !hasRenderer) {
       warnings.push(`scene "${scene.id}": no beat renderer for this visual mode`);
@@ -538,7 +541,7 @@ function checkCameraBeats(episode: Episode, ctx: RuleContext, errors: string[], 
 // flow still has ambient packets and vector-space still has the point cloud under a trucking
 // camera when depthField is "off" — depthField only controls the far/mid ParallaxField, and
 // these two modes' own near-layer content keeps moving regardless.
-const DEPTH_EXEMPT_MODES = new Set(["flow", "vector-space"]);
+const DEPTH_EXEMPT_MODES = new Set(["flow", "vector-space", "terminal", "isometric"]);
 
 function checkDepthCoverage(episode: Episode, warnings: string[]) {
   for (const scene of episode.scenes) {
@@ -750,7 +753,20 @@ function checkVectorSpaceScenes(episode: Episode, errors: string[], warnings: st
   }
 }
 
-const MOVE_RENDERABLE_MODES = new Set(["flow", "vector-space"]);
+const MOVE_RENDERABLE_MODES = new Set(["flow", "vector-space", "isometric"]);
+
+/** `count` renders as an overlay inside withCamera, so every camera-wrapped mode gets it. The
+ *  inverse — character/dialogue/3d/diagram/product/broll — has no camera rig to hang it on. */
+const COUNT_RENDERABLE_MODES = new Set([
+  "motion",
+  "text",
+  "chart",
+  "flow",
+  "vector-space",
+  "terminal",
+  "stack",
+  "isometric",
+]);
 
 function checkMoveBeats(episode: Episode, errors: string[]) {
   for (const scene of episode.scenes) {
@@ -762,13 +778,290 @@ function checkMoveBeats(episode: Episode, errors: string[]) {
   }
 }
 
-const DEFERRED_MODES = new Set(["stack", "isometric", "terminal"]);
+/** Every mode in visualModeSchema now has a renderer case in SceneVisual, so §6's shared
+ *  "no renderer yet" error has nothing left to guard and is gone. The guard that replaces it is
+ *  structural: a mode that reaches `default: return null` would be a mode missing from this
+ *  list, which is what checkEveryModeRenders catches. */
+const RENDERED_MODES: ReadonlySet<VisualMode> = new Set<VisualMode>([
+  "character",
+  "dialogue",
+  "motion",
+  "chart",
+  "3d",
+  "diagram",
+  "product",
+  "broll",
+  "text",
+  "flow",
+  "vector-space",
+  "stack",
+  "isometric",
+  "terminal",
+]);
 
-function checkDeferredModes(episode: Episode, errors: string[]) {
+function checkEveryModeRenders(episode: Episode, errors: string[]) {
   for (const scene of episode.scenes) {
-    if (DEFERRED_MODES.has(scene.visual.mode)) {
+    if (!RENDERED_MODES.has(scene.visual.mode)) {
       errors.push(
-        `scene "${scene.id}": visual mode "${scene.visual.mode}" has no renderer yet (schema-only in Phase 3) — it will render nothing`,
+        `scene "${scene.id}": visual mode "${scene.visual.mode}" has no renderer — it will render nothing`,
+      );
+    }
+  }
+}
+
+function checkIsometricScenes(episode: Episode, errors: string[], warnings: string[]) {
+  for (const scene of episode.scenes) {
+    if (scene.visual.mode !== "isometric") continue;
+    const v = scene.visual;
+    const beats = scene.beats ?? [];
+
+    const unitIds = new Set<string>();
+    const cells = new Map<string, string>();
+    for (const unit of v.units) {
+      if (unitIds.has(unit.id)) {
+        errors.push(`scene "${scene.id}": duplicate unit id "${unit.id}"`);
+      }
+      unitIds.add(unit.id);
+      const cell = `${unit.col},${unit.row}`;
+      const occupant = cells.get(cell);
+      if (occupant) {
+        errors.push(
+          `scene "${scene.id}": units "${occupant}" and "${unit.id}" both sit on floor cell (${cell}) — they will render on top of each other`,
+        );
+      } else {
+        cells.set(cell, unit.id);
+      }
+    }
+
+    const linkIds = new Set<string>();
+    for (const link of v.links) {
+      if (linkIds.has(link.id)) {
+        errors.push(`scene "${scene.id}": duplicate link id "${link.id}"`);
+      }
+      linkIds.add(link.id);
+      if (link.from === link.to) {
+        errors.push(`scene "${scene.id}": link "${link.id}" has from === to ("${link.from}")`);
+      }
+      for (const end of [link.from, link.to]) {
+        if (!unitIds.has(end)) {
+          errors.push(
+            `scene "${scene.id}": link "${link.id}" references unknown unit "${end}" — valid units: ${[...unitIds].join(", ")}`,
+          );
+        }
+      }
+    }
+
+    for (const beat of beats) {
+      if (!beat.text) continue;
+      const target = parseBeatTarget(beat.text);
+      if (target.kind === "unit" && !unitIds.has(target.id)) {
+        errors.push(`scene "${scene.id}": beat "${beat.at}" targets unknown unit "${target.id}"`);
+      }
+      if (target.kind === "link" && !linkIds.has(target.id)) {
+        errors.push(`scene "${scene.id}": beat "${beat.at}" targets unknown link "${target.id}"`);
+      }
+      if (target.kind === "node" || target.kind === "edge" || target.kind === "point") {
+        errors.push(
+          `scene "${scene.id}": beat "${beat.at}" targets "${beat.text}" — ${target.kind}: is flow/vector-space vocabulary, not isometric`,
+        );
+      }
+      if (beat.action === "move" && target.kind !== "link") {
+        errors.push(
+          `scene "${scene.id}": move beat "${beat.at}" must target a link:<id> on an isometric scene`,
+        );
+      }
+      if (beat.action === "swap" && target.kind !== "text") {
+        errors.push(
+          `scene "${scene.id}": swap beat "${beat.at}" targets an address ("${beat.text}") — did you mean reveal?`,
+        );
+      }
+    }
+
+    const linked = new Set(v.links.flatMap((l) => [l.from, l.to]));
+    for (const unit of v.units) {
+      if (!linked.has(unit.id)) {
+        warnings.push(
+          `scene "${scene.id}": unit "${unit.id}" has no link — it will sit on the floor plan with nothing connecting it`,
+        );
+      }
+    }
+  }
+}
+
+function checkStackScenes(episode: Episode, errors: string[], warnings: string[]) {
+  for (const scene of episode.scenes) {
+    if (scene.visual.mode !== "stack") continue;
+    const v = scene.visual;
+    const beats = scene.beats ?? [];
+
+    const layerIds = new Set<string>();
+    for (const layer of v.layers) {
+      if (layerIds.has(layer.id)) {
+        errors.push(`scene "${scene.id}": duplicate layer id "${layer.id}"`);
+      }
+      layerIds.add(layer.id);
+    }
+
+    for (const beat of beats) {
+      if (!beat.text) continue;
+      const target = parseBeatTarget(beat.text);
+      if (target.kind === "layer" && !layerIds.has(target.id)) {
+        errors.push(
+          `scene "${scene.id}": beat "${beat.at}" targets unknown layer "${target.id}" — valid layers: ${[...layerIds].join(", ")}`,
+        );
+      }
+      if (target.kind === "node" || target.kind === "edge" || target.kind === "point") {
+        errors.push(
+          `scene "${scene.id}": beat "${beat.at}" targets "${beat.text}" — ${target.kind}: is flow/vector-space vocabulary, not stack`,
+        );
+      }
+      if (beat.action === "swap" && target.kind !== "text") {
+        errors.push(
+          `scene "${scene.id}": swap beat "${beat.at}" targets an address ("${beat.text}") — did you mean reveal?`,
+        );
+      }
+    }
+
+    const emphasized = new Set(
+      beats
+        .filter((b) => b.action === "emphasize" && b.text)
+        .map((b) => parseBeatTarget(b.text as string))
+        .filter((t) => t.kind === "layer")
+        .map((t) => (t as { id: string }).id),
+    );
+    if (emphasized.size === v.layers.length && v.layers.length > 1) {
+      warnings.push(
+        `scene "${scene.id}": every layer is emphasized — the lift dims the other slabs, so emphasizing all of them reads as no emphasis at all`,
+      );
+    }
+    if (!beats.some((b) => b.action === "reveal" && parseBeatTarget(b.text ?? "").kind === "layer")) {
+      warnings.push(
+        `scene "${scene.id}": no reveal beats — the stack assembles itself on a fixed stagger instead of landing each layer on a word`,
+      );
+    }
+  }
+}
+
+function checkCountBeats(episode: Episode, errors: string[]) {
+  for (const scene of episode.scenes) {
+    const beats = scene.beats ?? [];
+    if (!beats.some((b) => b.action === "count")) continue;
+    if (!COUNT_RENDERABLE_MODES.has(scene.visual.mode)) {
+      errors.push(
+        `scene "${scene.id}": no count renderer for this visual mode ("${scene.visual.mode}") — the count plate hangs off the camera rig, which this mode does not use`,
+      );
+    }
+  }
+}
+
+/** Longest line that still renders at a legible size in TerminalStage's column at 9:16.
+ *  Derived, not guessed: the card's inner column is 840 - 2*40 = 760px and the stage clamps
+ *  the mono size at MIN_FONT 20px with a 0.6em advance, so 760 / (20 * 0.6) = 63 characters. */
+const TERMINAL_MAX_LEGIBLE_CHARS = 63;
+/** Below this the column has shrunk enough that the card reads as a grey block on a phone. */
+const TERMINAL_COMFORTABLE_CHARS = 44;
+
+function checkTerminalScenes(episode: Episode, errors: string[], warnings: string[]) {
+  for (const scene of episode.scenes) {
+    if (scene.visual.mode !== "terminal") continue;
+    const v = scene.visual;
+    const beats = scene.beats ?? [];
+
+    const lineIds = new Set<string>();
+    for (const line of v.lines) {
+      if (lineIds.has(line.id)) {
+        errors.push(`scene "${scene.id}": duplicate line id "${line.id}"`);
+      }
+      lineIds.add(line.id);
+      if (line.text.length > TERMINAL_MAX_LEGIBLE_CHARS) {
+        errors.push(
+          `scene "${scene.id}": line "${line.id}" is ${line.text.length} characters — over ${TERMINAL_MAX_LEGIBLE_CHARS} the mono column drops below 20px at 9:16 and the card stops being readable`,
+        );
+      }
+    }
+
+    const longest = Math.max(0, ...v.lines.map((l) => l.text.length));
+    if (longest > TERMINAL_COMFORTABLE_CHARS && longest <= TERMINAL_MAX_LEGIBLE_CHARS) {
+      warnings.push(
+        `scene "${scene.id}": longest line is ${longest} characters — every line shrinks to fit it; under ${TERMINAL_COMFORTABLE_CHARS} reads comfortably on a phone`,
+      );
+    }
+
+    const highlightIds = new Set<string>();
+    for (const h of v.highlights) {
+      if (highlightIds.has(h.id)) {
+        errors.push(`scene "${scene.id}": duplicate highlight id "${h.id}"`);
+      }
+      highlightIds.add(h.id);
+      const line = v.lines.find((l) => l.id === h.line);
+      if (!line) {
+        errors.push(
+          `scene "${scene.id}": highlight "${h.id}" references unknown line "${h.line}" — valid lines: ${[...lineIds].join(", ")}`,
+        );
+        continue;
+      }
+      if (h.to <= h.from) {
+        errors.push(
+          `scene "${scene.id}": highlight "${h.id}" has to (${h.to}) <= from (${h.from}) — the range is [from, to) and must cover at least one character`,
+        );
+      }
+      if (h.to > line.text.length) {
+        errors.push(
+          `scene "${scene.id}": highlight "${h.id}" ends at character ${h.to} but line "${h.line}" is only ${line.text.length} characters long`,
+        );
+      }
+    }
+
+    for (const beat of beats) {
+      if (!beat.text) continue;
+      const target = parseBeatTarget(beat.text);
+      if (target.kind === "line" && !lineIds.has(target.id)) {
+        errors.push(`scene "${scene.id}": beat "${beat.at}" targets unknown line "${target.id}"`);
+      }
+      if (target.kind === "highlight" && !highlightIds.has(target.id)) {
+        errors.push(
+          `scene "${scene.id}": beat "${beat.at}" targets unknown highlight "${target.id}"`,
+        );
+      }
+      if (target.kind === "node" || target.kind === "edge" || target.kind === "point") {
+        errors.push(
+          `scene "${scene.id}": beat "${beat.at}" targets "${beat.text}" — ${target.kind}: is flow/vector-space vocabulary, not terminal`,
+        );
+      }
+      if (beat.action === "emphasize" && target.kind === "line") {
+        errors.push(
+          `scene "${scene.id}": emphasize beat "${beat.at}" targets a line — emphasis boxes a character range, so address a highlight:<id> instead`,
+        );
+      }
+      if (beat.action === "reveal" && target.kind === "highlight") {
+        errors.push(
+          `scene "${scene.id}": reveal beat "${beat.at}" targets a highlight — a highlight appears on emphasize; reveal addresses a line:<id>`,
+        );
+      }
+      if (beat.action === "swap" && target.kind !== "text") {
+        errors.push(
+          `scene "${scene.id}": swap beat "${beat.at}" targets an address ("${beat.text}") — did you mean reveal?`,
+        );
+      }
+    }
+
+    for (const h of v.highlights) {
+      const hasBeat = beats.some(
+        (b) => b.action === "emphasize" && b.text === `highlight:${h.id}`,
+      );
+      if (!hasBeat) {
+        warnings.push(
+          `scene "${scene.id}": highlight "${h.id}" has no emphasize beat — it will never be drawn`,
+        );
+      }
+    }
+
+    const hasLineReveal = beats.some(
+      (b) => b.action === "reveal" && parseBeatTarget(b.text ?? "").kind === "line",
+    );
+    if (!hasLineReveal) {
+      warnings.push(
+        `scene "${scene.id}": no reveal beats — the card types itself straight through from frame 0 instead of landing each line on a word`,
       );
     }
   }
@@ -800,7 +1093,11 @@ export const validateEpisodeRules = (
   checkFlowScenes(episode, errors, warnings);
   checkVectorSpaceScenes(episode, errors, warnings);
   checkMoveBeats(episode, errors);
-  checkDeferredModes(episode, errors);
+  checkCountBeats(episode, errors);
+  checkTerminalScenes(episode, errors, warnings);
+  checkStackScenes(episode, errors, warnings);
+  checkIsometricScenes(episode, errors, warnings);
+  checkEveryModeRenders(episode, errors);
 
   return { errors, warnings };
 };

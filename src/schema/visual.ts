@@ -166,70 +166,87 @@ const vectorSpaceVisual = z.object({
   depthField: z.enum(["auto", "off"]).default("auto"),
 });
 
-// --- Schema-only in Phase 3: added to the union so it gains the field and validates, but
-// SceneVisual.tsx has no renderer case for any of these yet (src/schema/rules.ts errors on use).
+// --- The three modes the Phase 3 spec deferred (§6), built in the §6 follow-up. Each one now
+// has a renderer case in SceneVisual.tsx; the shared "no renderer yet" error is gone from
+// rules.ts and replaced by per-mode structural checks.
+
+const stackLayerSchema = z.object({
+  id: elementIdSchema,
+  label: z.string().max(28),
+  sublabel: z.string().max(40).optional(),
+  tone: z.enum(["neutral", "primary", "accent"]).default("neutral"),
+});
+export type StackLayer = z.infer<typeof stackLayerSchema>;
+
 const stackVisual = z.object({
   mode: z.literal("stack"),
-  layers: z
-    .array(
-      z.object({
-        id: elementIdSchema,
-        label: z.string().max(28),
-        sublabel: z.string().max(40).optional(),
-        tone: z.enum(["neutral", "primary", "accent"]).default("neutral"),
-      }),
-    )
-    .min(2)
-    .max(5),
+  layers: z.array(stackLayerSchema).min(2).max(5),
   projection: z.enum(["oblique", "flat"]).default("oblique"),
   ...generatedBackground,
 });
 
+export const isoUnitKindSchema = z.enum([
+  "server",
+  "database",
+  "queue",
+  "client",
+  "cache",
+  "worker",
+]);
+export type IsoUnitKind = z.infer<typeof isoUnitKindSchema>;
+
+const isoUnitSchema = z.object({
+  id: elementIdSchema,
+  label: z.string().max(24).optional(),
+  kind: isoUnitKindSchema,
+  /** Cell on the isometric floor plan. */
+  col: z.number().int().min(0).max(5),
+  row: z.number().int().min(0).max(5),
+});
+export type IsoUnit = z.infer<typeof isoUnitSchema>;
+
+const isoLinkSchema = z.object({
+  id: elementIdSchema,
+  from: elementIdSchema,
+  to: elementIdSchema,
+});
+export type IsoLink = z.infer<typeof isoLinkSchema>;
+
 const isometricVisual = z.object({
   mode: z.literal("isometric"),
-  units: z
-    .array(
-      z.object({
-        id: elementIdSchema,
-        label: z.string().max(24).optional(),
-        kind: z.enum(["server", "database", "queue", "client", "cache", "worker"]),
-        col: z.number().int().min(0).max(5),
-        row: z.number().int().min(0).max(5),
-      }),
-    )
-    .min(2)
-    .max(8),
-  links: z
-    .array(z.object({ id: elementIdSchema, from: elementIdSchema, to: elementIdSchema }))
-    .max(10)
-    .default([]),
-  depthField: z.enum(["auto", "off"]).default("auto"),
+  units: z.array(isoUnitSchema).min(2).max(8),
+  links: z.array(isoLinkSchema).max(10).default([]),
+  ...generatedBackground,
 });
+
+export const terminalLineKindSchema = z.enum(["prompt", "output", "comment", "error"]);
+export type TerminalLineKind = z.infer<typeof terminalLineKindSchema>;
+
+const terminalLineSchema = z.object({
+  id: elementIdSchema,
+  /** Capped so a line fits the card's monospace column at 9:16 without wrapping — the
+   *  highlight boxes are positioned by character index, which only holds on one visual line. */
+  text: z.string().max(72),
+  kind: terminalLineKindSchema.default("output"),
+});
+export type TerminalLine = z.infer<typeof terminalLineSchema>;
+
+const terminalHighlightSchema = z.object({
+  id: elementIdSchema,
+  line: elementIdSchema,
+  /** Character range within that line, [from, to). */
+  from: z.number().int().min(0),
+  to: z.number().int().min(1),
+});
+export type TerminalHighlight = z.infer<typeof terminalHighlightSchema>;
 
 const terminalVisual = z.object({
   mode: z.literal("terminal"),
-  lines: z
-    .array(
-      z.object({
-        id: elementIdSchema,
-        text: z.string().max(72),
-        kind: z.enum(["prompt", "output", "comment", "error"]).default("output"),
-      }),
-    )
-    .min(1)
-    .max(12),
-  highlights: z
-    .array(
-      z.object({
-        id: elementIdSchema,
-        line: elementIdSchema,
-        from: z.number().int().min(0),
-        to: z.number().int().min(1),
-      }),
-    )
-    .max(6)
-    .default([]),
+  lines: z.array(terminalLineSchema).min(1).max(12),
+  highlights: z.array(terminalHighlightSchema).max(6).default([]),
   typeSpeedCps: z.number().min(8).max(80).default(28),
+  /** The window-chrome label beside the traffic lights, e.g. "request", "server". */
+  title: z.string().max(24).default("request"),
   ...generatedBackground,
 });
 

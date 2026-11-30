@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   normalizeWord,
   parseAnchor,
+  parseBeatTarget,
   resolveBeat,
   resolveBeats,
   sceneBeatSchema,
@@ -131,5 +132,64 @@ describe("resolveBeats", () => {
     ];
     const resolved = resolveBeats(beats, words("send", "the", "request", "now."));
     expect(resolved.map((b) => b.frame)).toEqual([20, 30]);
+  });
+});
+
+describe("parseBeatTarget", () => {
+  it("parses every address prefix the grammar pack defines", () => {
+    expect(parseBeatTarget("node:api")).toEqual({ kind: "node", id: "api" });
+    expect(parseBeatTarget("edge:req")).toEqual({ kind: "edge", id: "req" });
+    expect(parseBeatTarget("point:relevant")).toEqual({ kind: "point", id: "relevant" });
+    expect(parseBeatTarget("line:req")).toEqual({ kind: "line", id: "req" });
+    expect(parseBeatTarget("highlight:method")).toEqual({ kind: "highlight", id: "method" });
+    expect(parseBeatTarget("layer:api")).toEqual({ kind: "layer", id: "api" });
+    expect(parseBeatTarget("unit:db")).toEqual({ kind: "unit", id: "db" });
+    expect(parseBeatTarget("link:a-b")).toEqual({ kind: "link", id: "a-b" });
+  });
+
+  it("still parses the two reserved bare words", () => {
+    expect(parseBeatTarget("origin")).toEqual({ kind: "reserved", word: "origin" });
+    expect(parseBeatTarget("status")).toEqual({ kind: "reserved", word: "status" });
+  });
+
+  it("returns plain prose verbatim, so Phase 1/2 beats are unaffected", () => {
+    expect(parseBeatTarget("THE ROUND TRIP")).toEqual({ kind: "text", text: "THE ROUND TRIP" });
+    expect(parseBeatTarget("lines:req")).toEqual({ kind: "text", text: "lines:req" });
+  });
+});
+
+describe("sceneBeatSchema — count", () => {
+  it("accepts a destination reading", () => {
+    const beat = sceneBeatSchema.parse({ at: "word:hundred", action: "count", text: "200 ms" });
+    expect(beat.action).toBe("count");
+  });
+
+  it("accepts a bare frame anchor", () => {
+    expect(() =>
+      sceneBeatSchema.parse({ at: "frame:30", action: "count", text: "1,000 req/s" }),
+    ).not.toThrow();
+  });
+
+  it("rejects a count beat with no text", () => {
+    const result = sceneBeatSchema.safeParse({ at: "frame:30", action: "count" });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a count target with no number in it", () => {
+    const result = sceneBeatSchema.safeParse({
+      at: "frame:30",
+      action: "count",
+      text: "very fast",
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("resolveBeat — count", () => {
+  it("passes the destination reading through verbatim rather than normalizing it", () => {
+    const beat = sceneBeatSchema.parse({ at: "frame:12", action: "count", text: "200 ms" });
+    const result = resolveBeat(beat, 0, []);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.beat.text).toBe("200 ms");
   });
 });
