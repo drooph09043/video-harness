@@ -402,7 +402,7 @@ const BEAT_RENDERABLE_TEMPLATES = new Set(["kinetic-title", "title-card", "lower
 // `move` beats only render on flow/vector-space (see checkMoveBeats). `reveal`/`swap`/
 // `emphasize` render on text, the narrower BEAT_RENDERABLE_TEMPLATES motion templates, and (via
 // the kicker line) flow/vector-space.
-const KICKER_MODES = new Set(["flow", "vector-space"]);
+const KICKER_MODES = new Set(["flow", "vector-space", "terminal", "stack", "isometric"]);
 
 function checkBeatCoverage(episode: Episode, ctx: RuleContext, warnings: string[]) {
   const sceneWords = loadSceneWords(ctx);
@@ -414,7 +414,9 @@ function checkBeatCoverage(episode: Episode, ctx: RuleContext, warnings: string[
       v.mode === "text" ||
       KICKER_MODES.has(v.mode) ||
       (v.mode === "motion" && BEAT_RENDERABLE_TEMPLATES.has(v.template));
-    const nonCameraBeats = beats.filter((b) => b.action !== "camera" && b.action !== "move");
+    const nonCameraBeats = beats.filter(
+      (b) => b.action !== "camera" && b.action !== "move" && b.action !== "count",
+    );
 
     if (nonCameraBeats.length && !hasRenderer) {
       warnings.push(`scene "${scene.id}": no beat renderer for this visual mode`);
@@ -538,7 +540,7 @@ function checkCameraBeats(episode: Episode, ctx: RuleContext, errors: string[], 
 // flow still has ambient packets and vector-space still has the point cloud under a trucking
 // camera when depthField is "off" — depthField only controls the far/mid ParallaxField, and
 // these two modes' own near-layer content keeps moving regardless.
-const DEPTH_EXEMPT_MODES = new Set(["flow", "vector-space"]);
+const DEPTH_EXEMPT_MODES = new Set(["flow", "vector-space", "terminal"]);
 
 function checkDepthCoverage(episode: Episode, warnings: string[]) {
   for (const scene of episode.scenes) {
@@ -752,6 +754,19 @@ function checkVectorSpaceScenes(episode: Episode, errors: string[], warnings: st
 
 const MOVE_RENDERABLE_MODES = new Set(["flow", "vector-space"]);
 
+/** `count` renders as an overlay inside withCamera, so every camera-wrapped mode gets it. The
+ *  inverse — character/dialogue/3d/diagram/product/broll — has no camera rig to hang it on. */
+const COUNT_RENDERABLE_MODES = new Set([
+  "motion",
+  "text",
+  "chart",
+  "flow",
+  "vector-space",
+  "terminal",
+  "stack",
+  "isometric",
+]);
+
 function checkMoveBeats(episode: Episode, errors: string[]) {
   for (const scene of episode.scenes) {
     const beats = scene.beats ?? [];
@@ -762,13 +777,126 @@ function checkMoveBeats(episode: Episode, errors: string[]) {
   }
 }
 
-const DEFERRED_MODES = new Set(["stack", "isometric", "terminal"]);
-
-function checkDeferredModes(episode: Episode, errors: string[]) {
+function checkCountBeats(episode: Episode, errors: string[]) {
   for (const scene of episode.scenes) {
-    if (DEFERRED_MODES.has(scene.visual.mode)) {
+    const beats = scene.beats ?? [];
+    if (!beats.some((b) => b.action === "count")) continue;
+    if (!COUNT_RENDERABLE_MODES.has(scene.visual.mode)) {
       errors.push(
-        `scene "${scene.id}": visual mode "${scene.visual.mode}" has no renderer yet (schema-only in Phase 3) — it will render nothing`,
+        `scene "${scene.id}": no count renderer for this visual mode ("${scene.visual.mode}") — the count plate hangs off the camera rig, which this mode does not use`,
+      );
+    }
+  }
+}
+
+/** Longest line that still renders at a legible size in TerminalStage's column at 9:16.
+ *  Derived, not guessed: the card's inner column is 840 - 2*40 = 760px and the stage clamps
+ *  the mono size at MIN_FONT 20px with a 0.6em advance, so 760 / (20 * 0.6) = 63 characters. */
+const TERMINAL_MAX_LEGIBLE_CHARS = 63;
+/** Below this the column has shrunk enough that the card reads as a grey block on a phone. */
+const TERMINAL_COMFORTABLE_CHARS = 44;
+
+function checkTerminalScenes(episode: Episode, errors: string[], warnings: string[]) {
+  for (const scene of episode.scenes) {
+    if (scene.visual.mode !== "terminal") continue;
+    const v = scene.visual;
+    const beats = scene.beats ?? [];
+
+    const lineIds = new Set<string>();
+    for (const line of v.lines) {
+      if (lineIds.has(line.id)) {
+        errors.push(`scene "${scene.id}": duplicate line id "${line.id}"`);
+      }
+      lineIds.add(line.id);
+      if (line.text.length > TERMINAL_MAX_LEGIBLE_CHARS) {
+        errors.push(
+          `scene "${scene.id}": line "${line.id}" is ${line.text.length} characters — over ${TERMINAL_MAX_LEGIBLE_CHARS} the mono column drops below 20px at 9:16 and the card stops being readable`,
+        );
+      }
+    }
+
+    const longest = Math.max(0, ...v.lines.map((l) => l.text.length));
+    if (longest > TERMINAL_COMFORTABLE_CHARS && longest <= TERMINAL_MAX_LEGIBLE_CHARS) {
+      warnings.push(
+        `scene "${scene.id}": longest line is ${longest} characters — every line shrinks to fit it; under ${TERMINAL_COMFORTABLE_CHARS} reads comfortably on a phone`,
+      );
+    }
+
+    const highlightIds = new Set<string>();
+    for (const h of v.highlights) {
+      if (highlightIds.has(h.id)) {
+        errors.push(`scene "${scene.id}": duplicate highlight id "${h.id}"`);
+      }
+      highlightIds.add(h.id);
+      const line = v.lines.find((l) => l.id === h.line);
+      if (!line) {
+        errors.push(
+          `scene "${scene.id}": highlight "${h.id}" references unknown line "${h.line}" — valid lines: ${[...lineIds].join(", ")}`,
+        );
+        continue;
+      }
+      if (h.to <= h.from) {
+        errors.push(
+          `scene "${scene.id}": highlight "${h.id}" has to (${h.to}) <= from (${h.from}) — the range is [from, to) and must cover at least one character`,
+        );
+      }
+      if (h.to > line.text.length) {
+        errors.push(
+          `scene "${scene.id}": highlight "${h.id}" ends at character ${h.to} but line "${h.line}" is only ${line.text.length} characters long`,
+        );
+      }
+    }
+
+    for (const beat of beats) {
+      if (!beat.text) continue;
+      const target = parseBeatTarget(beat.text);
+      if (target.kind === "line" && !lineIds.has(target.id)) {
+        errors.push(`scene "${scene.id}": beat "${beat.at}" targets unknown line "${target.id}"`);
+      }
+      if (target.kind === "highlight" && !highlightIds.has(target.id)) {
+        errors.push(
+          `scene "${scene.id}": beat "${beat.at}" targets unknown highlight "${target.id}"`,
+        );
+      }
+      if (target.kind === "node" || target.kind === "edge" || target.kind === "point") {
+        errors.push(
+          `scene "${scene.id}": beat "${beat.at}" targets "${beat.text}" — ${target.kind}: is flow/vector-space vocabulary, not terminal`,
+        );
+      }
+      if (beat.action === "emphasize" && target.kind === "line") {
+        errors.push(
+          `scene "${scene.id}": emphasize beat "${beat.at}" targets a line — emphasis boxes a character range, so address a highlight:<id> instead`,
+        );
+      }
+      if (beat.action === "reveal" && target.kind === "highlight") {
+        errors.push(
+          `scene "${scene.id}": reveal beat "${beat.at}" targets a highlight — a highlight appears on emphasize; reveal addresses a line:<id>`,
+        );
+      }
+      if (beat.action === "swap" && target.kind !== "text") {
+        errors.push(
+          `scene "${scene.id}": swap beat "${beat.at}" targets an address ("${beat.text}") — did you mean reveal?`,
+        );
+      }
+    }
+
+    for (const h of v.highlights) {
+      const hasBeat = beats.some(
+        (b) => b.action === "emphasize" && b.text === `highlight:${h.id}`,
+      );
+      if (!hasBeat) {
+        warnings.push(
+          `scene "${scene.id}": highlight "${h.id}" has no emphasize beat — it will never be drawn`,
+        );
+      }
+    }
+
+    const hasLineReveal = beats.some(
+      (b) => b.action === "reveal" && parseBeatTarget(b.text ?? "").kind === "line",
+    );
+    if (!hasLineReveal) {
+      warnings.push(
+        `scene "${scene.id}": no reveal beats — the card types itself straight through from frame 0 instead of landing each line on a word`,
       );
     }
   }
@@ -800,7 +928,8 @@ export const validateEpisodeRules = (
   checkFlowScenes(episode, errors, warnings);
   checkVectorSpaceScenes(episode, errors, warnings);
   checkMoveBeats(episode, errors);
-  checkDeferredModes(episode, errors);
+  checkCountBeats(episode, errors);
+  checkTerminalScenes(episode, errors, warnings);
 
   return { errors, warnings };
 };

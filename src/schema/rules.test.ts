@@ -864,24 +864,214 @@ describe("checkMoveBeats", () => {
   });
 });
 
-describe("checkDeferredModes", () => {
-  it("errors on a stack/isometric/terminal scene, since they have no renderer yet", () => {
-    const episode = baseEpisode({
+describe("checkCountBeats", () => {
+  const countScene = (mode: string, visual: Record<string, unknown>) =>
+    baseEpisode({
       scenes: [
         {
           id: "s1",
-          narration: "hi there",
-          visual: { mode: "terminal", lines: [{ id: "l1", text: "hello", kind: "output" }], highlights: [], typeSpeedCps: 28, depthField: "auto" },
+          narration: "about two hundred milliseconds",
+          visual: { mode, ...visual },
           characters: [],
           sfx: [],
-          beats: [],
+          beats: [
+            { at: "word:hundred", action: "count", text: "200 ms", offsetFrames: 0, sfx: true },
+          ],
           transitionIn: "cut",
           transitionOut: "cut",
           ctaEndCard: false,
         } as unknown as Episode["scenes"][number],
       ],
     });
-    const { errors } = validateEpisodeRules(episode, baseCtx);
-    expect(errors.some((e) => e.includes("no renderer yet"))).toBe(true);
+
+  it("accepts a count beat on a camera-wrapped mode", () => {
+    const { errors } = validateEpisodeRules(
+      countScene("chart", { chartType: "bar", data: [], annotations: [], depthField: "auto" }),
+      baseCtx,
+    );
+    expect(errors.some((e) => e.includes("no count renderer"))).toBe(false);
+  });
+
+  it("errors on a count beat on a mode with no camera rig to hang the plate on", () => {
+    const { errors } = validateEpisodeRules(
+      countScene("broll", { assetPath: "a.mp4", treatment: "cut" }),
+      baseCtx,
+    );
+    expect(errors.some((e) => e.includes("no count renderer"))).toBe(true);
+  });
+
+  it("does not warn about a missing beat renderer for a count beat", () => {
+    const { warnings } = validateEpisodeRules(
+      countScene("chart", { chartType: "bar", data: [], annotations: [], depthField: "auto" }),
+      baseCtx,
+    );
+    expect(warnings.some((w) => w.includes("no beat renderer"))).toBe(false);
+  });
+});
+
+describe("checkTerminalScenes", () => {
+  const terminalEpisode = (
+    visual: Record<string, unknown>,
+    beats: Record<string, unknown>[] = [],
+  ) =>
+    baseEpisode({
+      scenes: [
+        {
+          id: "s1",
+          narration: "it sends a request in the same shape",
+          visual: {
+            mode: "terminal",
+            typeSpeedCps: 28,
+            title: "request",
+            highlights: [],
+            backgroundTreatment: "still",
+            depthField: "auto",
+            ...visual,
+          },
+          characters: [],
+          sfx: [],
+          beats,
+          transitionIn: "cut",
+          transitionOut: "cut",
+          ctaEndCard: false,
+        } as unknown as Episode["scenes"][number],
+      ],
+    });
+
+  const lines = [
+    { id: "req", text: "POST /orders", kind: "prompt" },
+    { id: "body", text: '{ "qty": 1 }', kind: "output" },
+  ];
+
+  it("no longer errors that terminal has no renderer", () => {
+    const { errors } = validateEpisodeRules(terminalEpisode({ lines }), baseCtx);
+    expect(errors.some((e) => e.includes("no renderer yet"))).toBe(false);
+  });
+
+  it("errors on a duplicate line id", () => {
+    const { errors } = validateEpisodeRules(
+      terminalEpisode({
+        lines: [
+          { id: "req", text: "GET /a", kind: "prompt" },
+          { id: "req", text: "GET /b", kind: "prompt" },
+        ],
+      }),
+      baseCtx,
+    );
+    expect(errors.some((e) => e.includes('duplicate line id "req"'))).toBe(true);
+  });
+
+  it("errors on a line too long to stay legible at 9:16", () => {
+    const { errors } = validateEpisodeRules(
+      terminalEpisode({ lines: [{ id: "req", text: "x".repeat(70), kind: "output" }] }),
+      baseCtx,
+    );
+    expect(errors.some((e) => e.includes("stops being readable"))).toBe(true);
+  });
+
+  it("warns, rather than errors, on a line that is merely uncomfortable", () => {
+    const { errors, warnings } = validateEpisodeRules(
+      terminalEpisode({ lines: [{ id: "req", text: "x".repeat(50), kind: "output" }] }),
+      baseCtx,
+    );
+    expect(errors.some((e) => e.includes("stops being readable"))).toBe(false);
+    expect(warnings.some((w) => w.includes("reads comfortably on a phone"))).toBe(true);
+  });
+
+  it("errors when a highlight names a line that does not exist", () => {
+    const { errors } = validateEpisodeRules(
+      terminalEpisode({
+        lines,
+        highlights: [{ id: "h1", line: "nope", from: 0, to: 4 }],
+      }),
+      baseCtx,
+    );
+    expect(errors.some((e) => e.includes('unknown line "nope"'))).toBe(true);
+  });
+
+  it("errors when a highlight range runs past the end of its line", () => {
+    const { errors } = validateEpisodeRules(
+      terminalEpisode({
+        lines,
+        highlights: [{ id: "h1", line: "req", from: 0, to: 99 }],
+      }),
+      baseCtx,
+    );
+    expect(errors.some((e) => e.includes("only 12 characters long"))).toBe(true);
+  });
+
+  it("errors when a highlight range is inverted", () => {
+    const { errors } = validateEpisodeRules(
+      terminalEpisode({
+        lines,
+        highlights: [{ id: "h1", line: "req", from: 8, to: 4 }],
+      }),
+      baseCtx,
+    );
+    expect(errors.some((e) => e.includes("must cover at least one character"))).toBe(true);
+  });
+
+  it("errors when a beat targets an unknown line", () => {
+    const { errors } = validateEpisodeRules(
+      terminalEpisode({ lines }, [
+        { at: "frame:10", action: "reveal", text: "line:nope", offsetFrames: 0, sfx: true },
+      ]),
+      baseCtx,
+    );
+    expect(errors.some((e) => e.includes('unknown line "nope"'))).toBe(true);
+  });
+
+  it("errors when a beat uses flow vocabulary on a terminal scene", () => {
+    const { errors } = validateEpisodeRules(
+      terminalEpisode({ lines }, [
+        { at: "frame:10", action: "reveal", text: "node:api", offsetFrames: 0, sfx: true },
+      ]),
+      baseCtx,
+    );
+    expect(errors.some((e) => e.includes("not terminal"))).toBe(true);
+  });
+
+  it("errors when emphasize addresses a line instead of a highlight", () => {
+    const { errors } = validateEpisodeRules(
+      terminalEpisode({ lines }, [
+        { at: "word:request", action: "emphasize", text: "line:req", offsetFrames: 0, sfx: true },
+      ]),
+      baseCtx,
+    );
+    expect(errors.some((e) => e.includes("address a highlight:<id> instead"))).toBe(true);
+  });
+
+  it("errors when reveal addresses a highlight instead of a line", () => {
+    const { errors } = validateEpisodeRules(
+      terminalEpisode(
+        { lines, highlights: [{ id: "h1", line: "req", from: 0, to: 4 }] },
+        [{ at: "frame:10", action: "reveal", text: "highlight:h1", offsetFrames: 0, sfx: true }],
+      ),
+      baseCtx,
+    );
+    expect(errors.some((e) => e.includes("a highlight appears on emphasize"))).toBe(true);
+  });
+
+  it("warns about a highlight that no beat ever emphasizes", () => {
+    const { warnings } = validateEpisodeRules(
+      terminalEpisode({ lines, highlights: [{ id: "h1", line: "req", from: 0, to: 4 }] }),
+      baseCtx,
+    );
+    expect(warnings.some((w) => w.includes("it will never be drawn"))).toBe(true);
+  });
+
+  it("warns when no reveal beat lands a line on a word", () => {
+    const { warnings } = validateEpisodeRules(terminalEpisode({ lines }), baseCtx);
+    expect(warnings.some((w) => w.includes("types itself straight through"))).toBe(true);
+  });
+
+  it("does not warn that terminal has no beat renderer — it has a kicker line", () => {
+    const { warnings } = validateEpisodeRules(
+      terminalEpisode({ lines }, [
+        { at: "word:request", action: "emphasize", offsetFrames: 0, sfx: true },
+      ]),
+      baseCtx,
+    );
+    expect(warnings.some((w) => w.includes("no beat renderer"))).toBe(false);
   });
 });

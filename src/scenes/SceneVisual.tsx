@@ -1,7 +1,12 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import type { Scene } from "../schema";
-import { normalizeWord, parseBeatTarget, type ResolvedBeat } from "../schema/beats";
+import {
+  normalizeWord,
+  parseBeatTarget,
+  parseCountTarget,
+  type ResolvedBeat,
+} from "../schema/beats";
 import type { CameraTarget } from "../schema/camera";
 import { useBrand } from "../components/brand/BrandContext";
 import { KineticTitle } from "../components/motion/KineticTitle";
@@ -18,6 +23,10 @@ import { ThreeDStage } from "../components/three/ThreeDStage";
 import { VectorSpaceStage } from "../components/three/VectorSpaceStage";
 import { orbStateAt, pointPosition, type OrbKey } from "../components/three/vectorCloud";
 import { FlowStage } from "../components/flow/FlowStage";
+import { TerminalStage } from "../components/terminal/TerminalStage";
+import { TerminalBackdrop } from "../components/terminal/TerminalBackdrop";
+import { CountPlate } from "../components/terminal/CountPlate";
+import type { CountKey } from "../components/terminal/count";
 import { Character } from "../components/characters/Character";
 import { DialogueStage } from "../components/characters/DialogueStage";
 import { ProductHero } from "../components/ads/ProductHero";
@@ -115,6 +124,36 @@ export const SceneVisual: React.FC<Props> = ({
   const activeEmphasisFrames = indexBeatsByWord(activeTokens, emphasisBeats);
   const swapFrames = beats.filter((b) => b.action === "swap").map((b) => b.frame);
   const allBeatFrames = beats.map((b) => b.frame);
+  /** `count` is a frame-level overlay, not a mode: every mode that goes through withCamera
+   *  gets it, so a chart, a terminal card and a title card can all roll a number. */
+  // Addressed beats (node:/edge:/line:/layer:/unit:...) drive geometry; only plain-text
+  // reveal/swap/emphasize beats feed the kicker line, so an address string never shows up as
+  // literal on-screen text. Identical for every addressed mode, so it is computed once here
+  // rather than per case.
+  const addressedReveal = beats.filter(
+    (b) => b.action === "reveal" && parseBeatTarget(b.text).kind !== "text",
+  );
+  const addressedEmphasize = beats.filter(
+    (b) => b.action === "emphasize" && parseBeatTarget(b.text).kind !== "text",
+  );
+  const kickerTextBeats = textBeats.filter((b) => parseBeatTarget(b.text).kind === "text");
+  const kickerEmphasisBeats = emphasisBeats.filter(
+    (b) => parseBeatTarget(b.text).kind === "text",
+  );
+  const kickerSegments = foldTextSegments(text, kickerTextBeats);
+  const kickerActiveCandidates = kickerSegments?.filter((s) => s.fromFrame <= frame);
+  const kickerActiveText =
+    kickerActiveCandidates?.[kickerActiveCandidates.length - 1]?.text ?? text;
+  const kickerEmphasisFrames = indexBeatsByWord(
+    kickerActiveText.split(/\s+/).filter(Boolean),
+    kickerEmphasisBeats,
+  );
+  const countKeys: CountKey[] = beats
+    .filter((b) => b.action === "count")
+    .flatMap((b) => {
+      const target = parseCountTarget(b.text);
+      return target ? [{ frame: b.frame, target }] : [];
+    });
   const effectiveSeed = seed ?? scene.id;
   const effectiveDuration = sceneDurationInFrames ?? 90;
 
@@ -180,6 +219,7 @@ export const SceneVisual: React.FC<Props> = ({
         nearStatic={options?.nearStatic}
       >
         {content}
+        {countKeys.length > 0 && <CountPlate keys={countKeys} />}
       </CameraStage>
     );
   };
@@ -241,29 +281,7 @@ export const SceneVisual: React.FC<Props> = ({
       );
 
     case "flow": {
-      // Addressed reveal/swap/emphasize beats (node:/edge:<id>) target geometry, not the kicker
-      // line — only plain-text ones feed foldTextSegments, so an address string never shows up
-      // as literal on-screen text.
       const moveBeats = beats.filter((b) => b.action === "move");
-      const addressedReveal = beats.filter(
-        (b) => b.action === "reveal" && parseBeatTarget(b.text).kind !== "text",
-      );
-      const addressedEmphasize = beats.filter(
-        (b) => b.action === "emphasize" && parseBeatTarget(b.text).kind !== "text",
-      );
-      const kickerTextBeats = textBeats.filter((b) => parseBeatTarget(b.text).kind === "text");
-      const kickerEmphasisBeats = emphasisBeats.filter(
-        (b) => parseBeatTarget(b.text).kind === "text",
-      );
-      const kickerSegments = foldTextSegments(text, kickerTextBeats);
-      const kickerActiveCandidates = kickerSegments?.filter((s) => s.fromFrame <= frame);
-      const kickerActiveText =
-        kickerActiveCandidates?.[kickerActiveCandidates.length - 1]?.text ?? text;
-      const kickerEmphasisFrames = indexBeatsByWord(
-        kickerActiveText.split(/\s+/).filter(Boolean),
-        kickerEmphasisBeats,
-      );
-
       const packetFrames: Record<string, number[]> = {};
       for (const b of moveBeats) {
         const t = parseBeatTarget(b.text);
@@ -313,25 +331,6 @@ export const SceneVisual: React.FC<Props> = ({
 
     case "vector-space": {
       const moveBeats = beats.filter((b) => b.action === "move");
-      const addressedReveal = beats.filter(
-        (b) => b.action === "reveal" && parseBeatTarget(b.text).kind !== "text",
-      );
-      const addressedEmphasize = beats.filter(
-        (b) => b.action === "emphasize" && parseBeatTarget(b.text).kind !== "text",
-      );
-      const kickerTextBeats = textBeats.filter((b) => parseBeatTarget(b.text).kind === "text");
-      const kickerEmphasisBeats = emphasisBeats.filter(
-        (b) => parseBeatTarget(b.text).kind === "text",
-      );
-      const kickerSegments = foldTextSegments(text, kickerTextBeats);
-      const kickerActiveCandidates = kickerSegments?.filter((s) => s.fromFrame <= frame);
-      const kickerActiveText =
-        kickerActiveCandidates?.[kickerActiveCandidates.length - 1]?.text ?? text;
-      const kickerEmphasisFrames = indexBeatsByWord(
-        kickerActiveText.split(/\s+/).filter(Boolean),
-        kickerEmphasisBeats,
-      );
-
       const orbKeys: OrbKey[] = [];
       for (const b of moveBeats) {
         const t = parseBeatTarget(b.text);
@@ -390,6 +389,53 @@ export const SceneVisual: React.FC<Props> = ({
           {swapFrames.length > 0 && <SwapFlash beatFrames={swapFrames} />}
         </>,
         { nearStatic: true },
+      );
+    }
+
+    case "terminal": {
+      const lineFrames: Record<string, number> = {};
+      for (const b of addressedReveal) {
+        const t = parseBeatTarget(b.text);
+        if (t.kind === "line") lineFrames[t.id] = b.frame;
+      }
+      const highlightPulseFrames: Record<string, number[]> = {};
+      for (const b of addressedEmphasize) {
+        const t = parseBeatTarget(b.text);
+        if (t.kind === "highlight") {
+          highlightPulseFrames[t.id] = [...(highlightPulseFrames[t.id] ?? []), b.frame];
+        }
+      }
+
+      return withCamera(
+        <>
+          {/* Same argument as `flow`: an authored plate is what carries this scene's
+              whole-frame motion, and a scrim is what lets a monospace card read on top of it.
+              With no plate, TerminalBackdrop is the large-area device instead — a typed line
+              on its own is invisible to score.py (see TerminalBackdrop's comment). */}
+          {background ? (
+            <AbsoluteFill style={{ backgroundColor: "rgba(0,0,0,0.55)" }} />
+          ) : (
+            <TerminalBackdrop
+              seed={effectiveSeed}
+              beatFrames={allBeatFrames}
+              sceneDurationInFrames={effectiveDuration}
+            />
+          )}
+          <TerminalStage
+            lines={v.lines}
+            highlights={v.highlights}
+            typeSpeedCps={v.typeSpeedCps}
+            title={v.title}
+            lineFrames={lineFrames}
+            highlightPulseFrames={highlightPulseFrames}
+          />
+          <KickerLine
+            segments={kickerSegments}
+            fallback={text}
+            emphasisFrames={kickerEmphasisFrames}
+          />
+          {swapFrames.length > 0 && <SwapFlash beatFrames={swapFrames} />}
+        </>,
       );
     }
 
