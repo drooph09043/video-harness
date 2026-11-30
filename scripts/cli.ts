@@ -14,6 +14,7 @@ import { lipsync } from "./commands/lipsync";
 import { manim } from "./commands/manim";
 import { music } from "./commands/music";
 import { newEpisode } from "./commands/new";
+import { qc } from "./commands/qc";
 import { render } from "./commands/render";
 import { sfx } from "./commands/sfx";
 import { still } from "./commands/still";
@@ -35,11 +36,17 @@ const USAGE = `Usage: npm run reel -- <subcommand> [args]
   music <slug>                         source + fit a licensed music track from Freesound
   asset <slug> <path>                  register a 3D/product/broll asset
   still <slug> <frame> [--ratio r]     render one frame
-  render <slug>                        render every ratio x cut x variant
+  render <slug> [--skip-qc]            render every ratio x cut x variant, then score + lint
+                [--qc-warn-only]       report anti-slide errors without failing
+  qc <slug> [--warn-only]              re-score the existing renders (no re-render)
   thumb <slug>                         export a cover frame per ratio
   all <slug>                           validate -> tts -> lipsync -> captions -> manim -> render
   brand new <name>                     scaffold a brand kit
   character new <name> [personality]   scaffold a character rig + cast entry
+
+Windows note: PowerShell's npm shim drops "--flags" from \`npm run reel -- ...\`. The QC flags
+also read env vars, which survive it: REEL_SKIP_QC=1, REEL_QC_WARN_ONLY=1. Other flags
+(--ratio, --ad, --brand) need bash, or call the CLI directly: npx tsx scripts/cli.ts <args>.
 `;
 
 const flag = (args: string[], name: string): string | undefined => {
@@ -48,6 +55,18 @@ const flag = (args: string[], name: string): string | undefined => {
 };
 
 const hasFlag = (args: string[], name: string): boolean => args.includes(name);
+
+/**
+ * A flag that also reads an environment variable.
+ *
+ * Windows' `npm.ps1` shim strips `--`-prefixed tokens out of `npm run <script> -- ...` before
+ * they reach the script: `npm run reel -- qc foo --warn-only` arrives as `qc foo`. (The same
+ * shim silently turns the pre-existing `--ratio 1:1` into a bare positional `1:1`.) Under bash
+ * the flags arrive intact. Rather than let a QC gate be skipped by a flag the user believes they
+ * passed, every QC flag has an env-var spelling that survives both shells.
+ */
+const hasFlagOrEnv = (args: string[], name: string, envVar: string): boolean =>
+  hasFlag(args, name) || ["1", "true", "yes"].includes((process.env[envVar] ?? "").toLowerCase());
 
 const SLUG_COMMANDS = new Set([
   "new",
@@ -62,6 +81,7 @@ const SLUG_COMMANDS = new Set([
   "asset",
   "still",
   "render",
+  "qc",
   "thumb",
   "all",
 ]);
@@ -139,7 +159,16 @@ async function main(): Promise<void> {
       break;
 
     case "render":
-      ok = await render(rest[0]);
+      ok = await render(rest[0], {
+        skipQc: hasFlagOrEnv(rest, "--skip-qc", "REEL_SKIP_QC"),
+        qcWarnOnly: hasFlagOrEnv(rest, "--qc-warn-only", "REEL_QC_WARN_ONLY"),
+      });
+      break;
+
+    case "qc":
+      ok = qc(rest[0], {
+        warnOnly: hasFlagOrEnv(rest, "--warn-only", "REEL_QC_WARN_ONLY"),
+      });
       break;
 
     case "thumb":

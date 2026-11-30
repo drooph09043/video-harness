@@ -4,13 +4,25 @@ import { selectScenes, type EpisodeProps } from "../../src/Episode";
 import { FORMATS, type AspectRatioId } from "../../src/formats";
 import type { CutLength } from "../../src/schema";
 import { run } from "../lib/exec";
+import { hasAudioStream, masterAudio } from "../lib/master";
 import { finalDir } from "../lib/paths";
+import { checkScorer, qcDir, runQc, sceneWindows, type SceneWindow } from "../lib/qc";
 import {
   buildEpisodeProps,
   remotionRender,
   writePropsFile,
 } from "../lib/remotionCli";
 import { checkFfmpeg } from "../lib/tools";
+
+const FPS = 30;
+const DEFAULT_SCENE_FRAMES = 90;
+
+export type RenderOptions = {
+  /** Skip scoring and the anti-slide lint entirely (no python/numpy needed). */
+  skipQc?: boolean;
+  /** Report anti-slide errors but still exit 0. */
+  qcWarnOnly?: boolean;
+};
 
 type Target = {
   ratio: AspectRatioId;
@@ -19,106 +31,10 @@ type Target = {
   label: string;
 };
 
-const hasAudioStream = (file: string): boolean => {
-  const result = run("ffprobe", [
-    "-v",
-    "error",
-    "-select_streams",
-    "a",
-    "-show_entries",
-    "stream=index",
-    "-of",
-    "csv=p=0",
-    file,
-  ]);
-  return result.ok && result.stdout.trim().length > 0;
-};
-
 const ffprobeValue = (file: string, args: string[]): string =>
   run("ffprobe", ["-v", "error", ...args, "-of", "csv=p=0", file])
     .stdout.trim()
     .replace(/,+$/, "");
-
-const LOUDNORM_TARGET = "I=-14:TP=-1:LRA=11";
-
-type LoudnormStats = {
-  input_i: string;
-  input_tp: string;
-  input_lra: string;
-  input_thresh: string;
-  target_offset: string;
-};
-
-type LoudnormMeasurement = { ok: true; stats: LoudnormStats } | { ok: false; error: string };
-
-/**
- * Pass 1 of two-pass loudnorm: measure-only, no output file (`-f null -`). ffmpeg's loudnorm
- * filter writes its stats as JSON on stderr regardless of the process exit code, so we parse
- * `result.stderr` even though a `-f null` run is expected to exit 0.
- *
- * Returns the raw ffmpeg stderr tail as `error` on failure, so callers can report *why*
- * measurement failed instead of a bare "no stats".
- */
-const measureLoudness = (file: string): LoudnormMeasurement => {
-  const result = run("ffmpeg", [
-    "-i",
-    file,
-    "-af",
-    `loudnorm=${LOUDNORM_TARGET}:print_format=json`,
-    "-f",
-    "null",
-    "-",
-  ]);
-  const match = result.stderr.match(/\{[\s\S]*\}/);
-  if (!match) {
-    return {
-      ok: false,
-      error: `loudness measurement produced no stats — ffmpeg stderr: ${result.stderr.trim().slice(-500)}`,
-    };
-  }
-  try {
-    return { ok: true, stats: JSON.parse(match[0]) as LoudnormStats };
-  } catch (err) {
-    return { ok: false, error: `loudness measurement stats could not be parsed: ${(err as Error).message}` };
-  }
-};
-
-/**
- * Two-pass loudnorm to ~-14 LUFS. Single-pass loudnorm's true-peak limiting is only
- * approximate — ffmpeg's own docs note it can under-correct on dynamic, transient-heavy
- * content (narration + ducked music + a full-volume sfx cue overlapping at a scene cut is
- * exactly that case, and single-pass was measured to let peaks clip past 0dBFS there). The
- * two-pass form measures real loudness/true-peak/LRA stats first, then applies `linear=true`
- * correction using those measured values, which ffmpeg's docs recommend for this accuracy
- * problem. No-op when the render has no audio track yet (tts hasn't run).
- *
- * Returns `null` on success, or a human-readable reason string on failure (so callers can
- * log *why* loudnorm failed instead of a bare "FAILED loudnorm").
- */
-const applyLoudnorm = (file: string): string | null => {
-  if (!hasAudioStream(file)) return null;
-
-  const measurement = measureLoudness(file);
-  if (!measurement.ok) return measurement.error;
-  const stats = measurement.stats;
-
-  const tmp = `${file}.loudnorm.mp4`;
-  const result = run("ffmpeg", [
-    "-y",
-    "-i",
-    file,
-    "-af",
-    `loudnorm=${LOUDNORM_TARGET}:measured_I=${stats.input_i}:measured_TP=${stats.input_tp}:measured_LRA=${stats.input_lra}:measured_thresh=${stats.input_thresh}:offset=${stats.target_offset}:linear=true`,
-    "-c:v",
-    "copy",
-    tmp,
-  ]);
-  if (!result.ok) {
-    return `ffmpeg loudnorm apply pass failed — ffmpeg stderr: ${result.stderr.trim().slice(-500)}`;
-  }
-  fs.renameSync(tmp, file);
-  return null;
-};
 
 const verify = (
   file: string,
@@ -190,7 +106,10 @@ const targetsFor = (props: EpisodeProps): Target[] => {
   return ratios.map((ratio) => ({ ratio, label: "fulls_1" }));
 };
 
-export const render = async (slug: string): Promise<boolean> => {
+export const render = async (
+  slug: string,
+  options: RenderOptions = {},
+): Promise<boolean> => {
   const ffmpeg = checkFfmpeg();
   if (!ffmpeg.ok) {
     console.log(`render ${slug}: FAILED — ${ffmpeg.message}`);
@@ -200,6 +119,9 @@ export const render = async (slug: string): Promise<boolean> => {
   const baseProps = await buildEpisodeProps(slug, "9:16");
   const targets = targetsFor(baseProps);
   fs.mkdirSync(finalDir(slug), { recursive: true });
+
+  /** Collected as each target finishes, then scored in one `score.py` invocation at the end. */
+  const scored: { video: string; scenes: SceneWindow[]; enforce: boolean }[] = [];
 
   for (const target of targets) {
     const props = await buildEpisodeProps(
@@ -214,8 +136,10 @@ export const render = async (slug: string): Promise<boolean> => {
       target.variant,
     );
     const expectedSeconds =
-      scenes.reduce((sum, scene) => sum + (scene.durationInFrames ?? 90), 0) /
-      30;
+      scenes.reduce(
+        (sum, scene) => sum + (scene.durationInFrames ?? DEFAULT_SCENE_FRAMES),
+        0,
+      ) / FPS;
     const { width, height } = FORMATS[target.ratio];
     const expectAudio = Object.keys(props.audioPaths ?? {}).length > 0;
 
@@ -237,15 +161,23 @@ export const render = async (slug: string): Promise<boolean> => {
       return false;
     }
 
-    const loudnormError = applyLoudnorm(outFile);
-    if (loudnormError) {
+    const mastered = masterAudio(outFile);
+    if (!mastered.ok) {
       console.log(
-        `render ${slug}: FAILED loudnorm on ${path.basename(outFile)} — ${loudnormError}`,
+        `render ${slug}: FAILED mastering on ${path.basename(outFile)} — ${mastered.error}`,
       );
       return false;
     }
+    if (mastered.reading) {
+      const { integratedLufs, truePeakDbtp } = mastered.reading;
+      const trim = mastered.trimDb ? `, trim ${mastered.trimDb.toFixed(2)}dB` : "";
+      console.log(
+        `render ${slug}: ${path.basename(outFile)} mastered to ${integratedLufs} LUFS / ${truePeakDbtp} dBTP` +
+          ` (${mastered.passes} encode pass${mastered.passes === 1 ? "" : "es"}${trim})`,
+      );
+    }
 
-    const problems = verify(outFile, width, height, 30, expectedSeconds, expectAudio);
+    const problems = verify(outFile, width, height, FPS, expectedSeconds, expectAudio);
     if (problems.length) {
       console.log(
         `render ${slug}: ${path.basename(outFile)} VERIFY FAILED — ${problems.join("; ")}`,
@@ -253,11 +185,56 @@ export const render = async (slug: string): Promise<boolean> => {
       return false;
     }
 
+    scored.push({
+      video: outFile,
+      scenes: sceneWindows(scenes, FPS, DEFAULT_SCENE_FRAMES),
+      // Ad cut-downs are reported but not failed — see `lintMetrics`'s `enforce` note: the
+      // thresholds are calibrated on 31-32s content reels only.
+      enforce: target.cutLength === undefined,
+    });
+
     console.log(
       `render ${slug}: ${path.basename(outFile)} ok (${rendered.ms}ms)`,
     );
   }
 
   console.log(`render ${slug}: done (${targets.length} file(s))`);
+
+  if (options.skipQc) {
+    console.log(`render ${slug}: qc skipped (--skip-qc)`);
+    return true;
+  }
+
+  const scorer = checkScorer();
+  if (!scorer.ok) {
+    console.log(`render ${slug}: qc skipped — ${scorer.message}`);
+    return true;
+  }
+
+  const qc = runQc(slug, scored);
+  if (!qc.ok || !qc.outcome) {
+    console.log(`render ${slug}: FAILED qc — ${qc.error}`);
+    return false;
+  }
+
+  for (const entry of qc.outcome.entries) {
+    const name = path.basename(entry.video);
+    for (const finding of entry.lint.findings) {
+      const tag = finding.severity === "error" ? "QC FAIL" : "qc warn";
+      console.log(`render ${slug}: ${tag} ${name} — ${finding.metric}: ${finding.message}`);
+    }
+  }
+  console.log(
+    `render ${slug}: qc ${qc.outcome.errorCount} error(s), ${qc.outcome.warningCount} warning(s)` +
+      ` — report ${path.relative(process.cwd(), qc.outcome.reportPath)}, sheets in ${path.relative(process.cwd(), qcDir(slug))}`,
+  );
+
+  if (qc.outcome.errorCount > 0 && !options.qcWarnOnly) {
+    console.log(
+      `render ${slug}: FAILED anti-slide lint (${qc.outcome.errorCount} error(s)).` +
+        " The MP4s and the QC report were still written; rerun with --qc-warn-only to ship anyway.",
+    );
+    return false;
+  }
   return true;
 };

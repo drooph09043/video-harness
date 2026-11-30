@@ -2,6 +2,21 @@
 
 Compares your current harness ("old") with each upgraded version ("new") on the same topics, using numbers instead of impressions.
 
+> **You no longer run this by hand after every render.** Since Phase 4, `npm run reel -- render`
+> scores the files it produces, applies the anti-slide lint, and writes everything to
+> `episodes/<slug>/out/qc/` (metrics JSON, contact sheet, a per-scene motion strip, and `qc.md`).
+> A lint **error** fails the render; `--qc-warn-only` reports without failing and `--skip-qc`
+> skips scoring. To re-score renders you already have without re-rendering:
+> `npm run reel -- qc <slug>`.
+>
+> The thresholds, and the benchmark number justifying each one, are in
+> `scripts/lib/antiSlide.ts`. The decision record is `docs/specs/phase4-qc-gate.md`.
+> Two metrics below (`cuts_per_min`, `motion_energy_cv`) are reported but deliberately **not**
+> gated — see that spec's §3.
+>
+> The manual invocation documented here is still exactly how the cross-phase comparisons in
+> `docs/benchmarks/` are produced; that is what `--label` is for.
+
 ## 1. Render the benchmark set
 Render these 3 topics with your **current** harness, using the same length (45 s) and format (1080×1920):
 1. Why APIs fail
