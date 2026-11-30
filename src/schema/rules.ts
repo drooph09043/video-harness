@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Episode } from "./episode";
 import type { Cast } from "./cast";
+import type { VisualMode } from "./visual";
 import { FORMATS, getSafeContentBox } from "../formats";
 import { normalizeWord, parseAnchor, parseBeatTarget, resolveBeat, type TimedWord } from "./beats";
 import { MOVE_FRAMES } from "../components/motion/camera";
@@ -540,7 +541,7 @@ function checkCameraBeats(episode: Episode, ctx: RuleContext, errors: string[], 
 // flow still has ambient packets and vector-space still has the point cloud under a trucking
 // camera when depthField is "off" — depthField only controls the far/mid ParallaxField, and
 // these two modes' own near-layer content keeps moving regardless.
-const DEPTH_EXEMPT_MODES = new Set(["flow", "vector-space", "terminal"]);
+const DEPTH_EXEMPT_MODES = new Set(["flow", "vector-space", "terminal", "isometric"]);
 
 function checkDepthCoverage(episode: Episode, warnings: string[]) {
   for (const scene of episode.scenes) {
@@ -752,7 +753,7 @@ function checkVectorSpaceScenes(episode: Episode, errors: string[], warnings: st
   }
 }
 
-const MOVE_RENDERABLE_MODES = new Set(["flow", "vector-space"]);
+const MOVE_RENDERABLE_MODES = new Set(["flow", "vector-space", "isometric"]);
 
 /** `count` renders as an overlay inside withCamera, so every camera-wrapped mode gets it. The
  *  inverse — character/dialogue/3d/diagram/product/broll — has no camera rig to hang it on. */
@@ -777,18 +778,112 @@ function checkMoveBeats(episode: Episode, errors: string[]) {
   }
 }
 
-/** Still schema-only. §6's open question 9 is explicit that this error is the only thing
- *  standing between an author and a black scene, so building a mode means deleting it for that
- *  mode (step one) and leaving it for the others (step two). `terminal` and `stack` are out;
- *  `isometric` is not built. */
-const DEFERRED_MODES = new Set(["isometric"]);
+/** Every mode in visualModeSchema now has a renderer case in SceneVisual, so §6's shared
+ *  "no renderer yet" error has nothing left to guard and is gone. The guard that replaces it is
+ *  structural: a mode that reaches `default: return null` would be a mode missing from this
+ *  list, which is what checkEveryModeRenders catches. */
+const RENDERED_MODES: ReadonlySet<VisualMode> = new Set<VisualMode>([
+  "character",
+  "dialogue",
+  "motion",
+  "chart",
+  "3d",
+  "diagram",
+  "product",
+  "broll",
+  "text",
+  "flow",
+  "vector-space",
+  "stack",
+  "isometric",
+  "terminal",
+]);
 
-function checkDeferredModes(episode: Episode, errors: string[]) {
+function checkEveryModeRenders(episode: Episode, errors: string[]) {
   for (const scene of episode.scenes) {
-    if (DEFERRED_MODES.has(scene.visual.mode)) {
+    if (!RENDERED_MODES.has(scene.visual.mode)) {
       errors.push(
-        `scene "${scene.id}": visual mode "${scene.visual.mode}" has no renderer yet (schema-only in Phase 3) — it will render nothing`,
+        `scene "${scene.id}": visual mode "${scene.visual.mode}" has no renderer — it will render nothing`,
       );
+    }
+  }
+}
+
+function checkIsometricScenes(episode: Episode, errors: string[], warnings: string[]) {
+  for (const scene of episode.scenes) {
+    if (scene.visual.mode !== "isometric") continue;
+    const v = scene.visual;
+    const beats = scene.beats ?? [];
+
+    const unitIds = new Set<string>();
+    const cells = new Map<string, string>();
+    for (const unit of v.units) {
+      if (unitIds.has(unit.id)) {
+        errors.push(`scene "${scene.id}": duplicate unit id "${unit.id}"`);
+      }
+      unitIds.add(unit.id);
+      const cell = `${unit.col},${unit.row}`;
+      const occupant = cells.get(cell);
+      if (occupant) {
+        errors.push(
+          `scene "${scene.id}": units "${occupant}" and "${unit.id}" both sit on floor cell (${cell}) — they will render on top of each other`,
+        );
+      } else {
+        cells.set(cell, unit.id);
+      }
+    }
+
+    const linkIds = new Set<string>();
+    for (const link of v.links) {
+      if (linkIds.has(link.id)) {
+        errors.push(`scene "${scene.id}": duplicate link id "${link.id}"`);
+      }
+      linkIds.add(link.id);
+      if (link.from === link.to) {
+        errors.push(`scene "${scene.id}": link "${link.id}" has from === to ("${link.from}")`);
+      }
+      for (const end of [link.from, link.to]) {
+        if (!unitIds.has(end)) {
+          errors.push(
+            `scene "${scene.id}": link "${link.id}" references unknown unit "${end}" — valid units: ${[...unitIds].join(", ")}`,
+          );
+        }
+      }
+    }
+
+    for (const beat of beats) {
+      if (!beat.text) continue;
+      const target = parseBeatTarget(beat.text);
+      if (target.kind === "unit" && !unitIds.has(target.id)) {
+        errors.push(`scene "${scene.id}": beat "${beat.at}" targets unknown unit "${target.id}"`);
+      }
+      if (target.kind === "link" && !linkIds.has(target.id)) {
+        errors.push(`scene "${scene.id}": beat "${beat.at}" targets unknown link "${target.id}"`);
+      }
+      if (target.kind === "node" || target.kind === "edge" || target.kind === "point") {
+        errors.push(
+          `scene "${scene.id}": beat "${beat.at}" targets "${beat.text}" — ${target.kind}: is flow/vector-space vocabulary, not isometric`,
+        );
+      }
+      if (beat.action === "move" && target.kind !== "link") {
+        errors.push(
+          `scene "${scene.id}": move beat "${beat.at}" must target a link:<id> on an isometric scene`,
+        );
+      }
+      if (beat.action === "swap" && target.kind !== "text") {
+        errors.push(
+          `scene "${scene.id}": swap beat "${beat.at}" targets an address ("${beat.text}") — did you mean reveal?`,
+        );
+      }
+    }
+
+    const linked = new Set(v.links.flatMap((l) => [l.from, l.to]));
+    for (const unit of v.units) {
+      if (!linked.has(unit.id)) {
+        warnings.push(
+          `scene "${scene.id}": unit "${unit.id}" has no link — it will sit on the floor plan with nothing connecting it`,
+        );
+      }
     }
   }
 }
@@ -1001,7 +1096,8 @@ export const validateEpisodeRules = (
   checkCountBeats(episode, errors);
   checkTerminalScenes(episode, errors, warnings);
   checkStackScenes(episode, errors, warnings);
-  checkDeferredModes(episode, errors);
+  checkIsometricScenes(episode, errors, warnings);
+  checkEveryModeRenders(episode, errors);
 
   return { errors, warnings };
 };

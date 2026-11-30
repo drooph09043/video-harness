@@ -27,6 +27,7 @@ import { TerminalStage } from "../components/terminal/TerminalStage";
 import { BeatSweepBackdrop } from "../components/terminal/BeatSweepBackdrop";
 import { CountPlate } from "../components/terminal/CountPlate";
 import { StackStage } from "../components/stack/StackStage";
+import { IsometricStage } from "../components/isometric/IsometricStage";
 import type { CountKey } from "../components/terminal/count";
 import { Character } from "../components/characters/Character";
 import { DialogueStage } from "../components/characters/DialogueStage";
@@ -125,8 +126,6 @@ export const SceneVisual: React.FC<Props> = ({
   const activeEmphasisFrames = indexBeatsByWord(activeTokens, emphasisBeats);
   const swapFrames = beats.filter((b) => b.action === "swap").map((b) => b.frame);
   const allBeatFrames = beats.map((b) => b.frame);
-  /** `count` is a frame-level overlay, not a mode: every mode that goes through withCamera
-   *  gets it, so a chart, a terminal card and a title card can all roll a number. */
   // Addressed beats (node:/edge:/line:/layer:/unit:...) drive geometry; only plain-text
   // reveal/swap/emphasize beats feed the kicker line, so an address string never shows up as
   // literal on-screen text. Identical for every addressed mode, so it is computed once here
@@ -149,6 +148,8 @@ export const SceneVisual: React.FC<Props> = ({
     kickerActiveText.split(/\s+/).filter(Boolean),
     kickerEmphasisBeats,
   );
+  /** `count` is a frame-level overlay, not a mode: every mode that goes through withCamera
+   *  gets it, so a chart, a terminal card and a title card can all roll a number. */
   const countKeys: CountKey[] = beats
     .filter((b) => b.action === "count")
     .flatMap((b) => {
@@ -474,6 +475,61 @@ export const SceneVisual: React.FC<Props> = ({
             layerFrames={layerFrames}
             layerPulseFrames={layerPulseFrames}
             seed={effectiveSeed}
+          />
+          <KickerLine
+            segments={kickerSegments}
+            fallback={text}
+            emphasisFrames={kickerEmphasisFrames}
+          />
+          {swapFrames.length > 0 && <SwapFlash beatFrames={swapFrames} />}
+        </>,
+      );
+    }
+
+    case "isometric": {
+      const moveBeats = beats.filter((b) => b.action === "move");
+      const unitFrames: Record<string, number> = {};
+      const linkFrames: Record<string, number> = {};
+      for (const b of addressedReveal) {
+        const t = parseBeatTarget(b.text);
+        if (t.kind === "unit") unitFrames[t.id] = b.frame;
+        if (t.kind === "link") linkFrames[t.id] = b.frame;
+      }
+      const unitPulseFrames: Record<string, number[]> = {};
+      for (const b of addressedEmphasize) {
+        const t = parseBeatTarget(b.text);
+        if (t.kind === "unit") {
+          unitPulseFrames[t.id] = [...(unitPulseFrames[t.id] ?? []), b.frame];
+        }
+      }
+      const linkPulseFrames: Record<string, number[]> = {};
+      for (const b of moveBeats) {
+        const t = parseBeatTarget(b.text);
+        if (t.kind === "link") {
+          linkPulseFrames[t.id] = [...(linkPulseFrames[t.id] ?? []), b.frame];
+        }
+      }
+
+      return withCamera(
+        <>
+          {background ? (
+            <AbsoluteFill style={{ backgroundColor: "rgba(0,0,0,0.55)" }} />
+          ) : (
+            <BeatSweepBackdrop
+              seed={effectiveSeed}
+              beatFrames={allBeatFrames}
+              sceneDurationInFrames={effectiveDuration}
+            />
+          )}
+          <IsometricStage
+            units={v.units}
+            links={v.links}
+            unitFrames={unitFrames}
+            linkFrames={linkFrames}
+            unitPulseFrames={unitPulseFrames}
+            linkPulseFrames={linkPulseFrames}
+            seed={effectiveSeed}
+            sceneDurationInFrames={effectiveDuration}
           />
           <KickerLine
             segments={kickerSegments}
