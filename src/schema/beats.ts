@@ -1,17 +1,37 @@
 import { z } from "zod";
 import { cameraTargetSchema, CAMERA_TARGETS_LIST } from "./camera";
 
-export const beatActionSchema = z.enum(["reveal", "swap", "emphasize", "camera", "move"]);
+export const beatActionSchema = z.enum([
+  "reveal",
+  "swap",
+  "emphasize",
+  "camera",
+  "move",
+  "count",
+]);
 export type BeatAction = z.infer<typeof beatActionSchema>;
 
+/** Every address prefix the grammar pack understands. `node`/`edge` are flow's, `point` is
+ *  vector-space's, `line`/`highlight` are terminal's, `layer` is stack's, `unit`/`link` are
+ *  isometric's. Which ones are legal on a given scene is a rules.ts question, not a parse one. */
+export const ADDRESS_KINDS = [
+  "node",
+  "edge",
+  "point",
+  "line",
+  "highlight",
+  "layer",
+  "unit",
+  "link",
+] as const;
+export type AddressKind = (typeof ADDRESS_KINDS)[number];
+
 export type BeatTarget =
-  | { kind: "node"; id: string }
-  | { kind: "edge"; id: string }
-  | { kind: "point"; id: string }
+  | { kind: AddressKind; id: string }
   | { kind: "reserved"; word: "origin" | "status" }
   | { kind: "text"; text: string };
 
-const ADDRESS_RE = /^(node|edge|point):([a-z0-9][a-z0-9-]*)$/;
+const ADDRESS_RE = new RegExp(`^(${ADDRESS_KINDS.join("|")}):([a-z0-9][a-z0-9-]*)$`);
 
 /** "node:api" -> { kind: "node", id: "api" }. Anything that doesn't match the prefix form (or
  *  one of the two reserved bare words) is returned as { kind: "text" } verbatim, so every
@@ -19,13 +39,50 @@ const ADDRESS_RE = /^(node|edge|point):([a-z0-9][a-z0-9-]*)$/;
 export const parseBeatTarget = (text: string): BeatTarget => {
   const match = ADDRESS_RE.exec(text);
   if (match) {
-    const kind = match[1] as "node" | "edge" | "point";
-    return { kind, id: match[2] };
+    return { kind: match[1] as AddressKind, id: match[2] };
   }
   if (text === "origin" || text === "status") {
     return { kind: "reserved", word: text };
   }
   return { kind: "text", text };
+};
+
+/**
+ * A `count` beat's `text` is the *destination reading*, written exactly as it should appear on
+ * screen at the end of the count — "200 ms", "1,000 req/s", "99.9%", "≈ 42". The number inside
+ * it is what animates; everything around it is held verbatim, so the author controls the units
+ * and never has to describe the format in a separate field.
+ */
+export type CountTarget = {
+  prefix: string;
+  value: number;
+  suffix: string;
+  /** Digits after the decimal point in the authored literal; the count renders at this precision. */
+  decimals: number;
+  /** The authored literal used thousands separators, so the animated value does too. */
+  grouped: boolean;
+};
+
+const COUNT_RE = /^(.*?)(-?\d[\d,]*(?:\.\d+)?)(.*)$/s;
+
+/** Splits "≈ 200 ms" into { prefix: "≈ ", value: 200, suffix: " ms" }. Null when there is no
+ *  number to count to, which is the only way a `count` beat can be malformed. */
+export const parseCountTarget = (text: string): CountTarget | null => {
+  const match = COUNT_RE.exec(text);
+  if (!match) return null;
+  const [, prefix, literal, suffix] = match;
+  const grouped = literal.includes(",");
+  const bare = literal.replace(/,/g, "");
+  const value = Number(bare);
+  if (!Number.isFinite(value)) return null;
+  const dot = bare.indexOf(".");
+  return {
+    prefix,
+    value,
+    suffix,
+    decimals: dot === -1 ? 0 : bare.length - dot - 1,
+    grouped,
+  };
 };
 
 export const sceneBeatSchema = z
@@ -82,6 +139,21 @@ export const sceneBeatSchema = z
         code: "custom",
         path: ["text"],
         message: `move target "${beat.text}" is not an address — use node:/edge:/point:<id> or "origin"`,
+      });
+    }
+    if (beat.action === "count" && !beat.text) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["text"],
+        message:
+          'beat action "count" needs `text` — the destination reading, e.g. "200 ms" or "1,000 req/s"',
+      });
+    }
+    if (beat.action === "count" && beat.text && !parseCountTarget(beat.text)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["text"],
+        message: `count target "${beat.text}" contains no number to count to`,
       });
     }
   });
