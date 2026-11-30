@@ -137,6 +137,7 @@
       "id": "beat-2",
       "durationInFrames": 138,
       "narration": "MCP is one standard plug. Any assistant, any tool, same socket.",
+      "onScreenText": "ONE STANDARD PLUG",
       "visual": {
         "mode": "stack",
         "layers": [
@@ -173,12 +174,6 @@
           "startFrame": 0,
           "volume": 1,
           "src": "assets/sfx/electrical-plug-click/39541.mp3"
-        },
-        {
-          "brief": "soft whoosh transition",
-          "startFrame": 45,
-          "volume": 0.6,
-          "fromBeat": "1"
         }
       ],
       "beats": [
@@ -237,8 +232,7 @@
           "offsetFrames": -10,
           "sfx": false
         }
-      ],
-      "onScreenText": "ONE STANDARD PLUG"
+      ]
     },
     {
       "id": "beat-3",
@@ -393,9 +387,9 @@
       "id": "beat-4",
       "durationInFrames": 202,
       "narration": "The assistant picks a tool and sends a request in the same shape every time, no matter the assistant or the tool.",
+      "onScreenText": "THE SAME SHAPE",
       "visual": {
         "mode": "terminal",
-        "title": "tools/call",
         "lines": [
           {
             "id": "req",
@@ -438,6 +432,7 @@
           }
         ],
         "typeSpeedCps": 26,
+        "title": "tools/call",
         "backgroundTreatment": "still",
         "depthField": "auto"
       },
@@ -454,15 +449,9 @@
         },
         {
           "brief": "soft whoosh transition",
-          "startFrame": 64,
-          "volume": 0.6,
-          "fromBeat": "2"
-        },
-        {
-          "brief": "soft whoosh transition",
           "startFrame": 187,
           "volume": 0.6,
-          "fromBeat": "6"
+          "fromBeat": "7"
         }
       ],
       "beats": [
@@ -542,8 +531,7 @@
           "offsetFrames": -20,
           "sfx": false
         }
-      ],
-      "onScreenText": "THE SAME SHAPE"
+      ]
     },
     {
       "id": "takeaway",
